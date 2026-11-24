@@ -9,6 +9,9 @@ import {
   DARK,
   LINE,
   AMBER_BG,
+  recortar,
+  textoAjustado,
+  lineasDe,
 } from './documentosPdf';
 import {
   fechaCorta,
@@ -75,34 +78,45 @@ export async function generarExpedientePDF(datos: DatosExpedientePDF): Promise<v
 
   saltar(28);
   let y = posicion();
+  /* ---------- Alertas clínicas: alergias, enfermedades y medicamentos ---------- */
+  // Ancho fijo para la etiqueta y el resto para el valor: así una etiqueta
+  // larga o una lista de alergias nunca se montan una sobre otra
+  const anchoEtiqueta = 42;
+  const xValor = M + 4 + anchoEtiqueta;
+  const anchoValor = anchoUtil - 4 - anchoEtiqueta - 4;
+
+  const filasAlertas = [
+    {
+      etiqueta: 'Alergias:',
+      color: AMBER,
+      texto: alergias.length ? alergias.join(', ') : 'Ninguna registrada',
+    },
+    {
+      etiqueta: 'Enfermedades crónicas:',
+      color: BRAND,
+      texto: enfermedades.length ? enfermedades.join(', ') : 'Ninguna registrada',
+    },
+    ...(medicamentos
+      ? [{ etiqueta: 'Medicamentos actuales:', color: BRAND, texto: medicamentos }]
+      : []),
+  ].map((fila) => ({ ...fila, lineas: lineasDe(doc, fila.texto, anchoValor) }));
+
+  // Se mide antes de dibujar: el recuadro queda del alto justo
+  const altoAlertas = 4 + filasAlertas.reduce((total, fila) => total + fila.lineas * 4.2 + 2, 0);
   doc.setFillColor(...AMBER_BG);
   doc.setDrawColor(...AMBER);
-  const altoAlertas = 6 + (alergias.length ? 6 : 5) + (enfermedades.length ? 6 : 5) + (medicamentos ? 6 : 0);
   doc.rect(M, y - 4, anchoUtil, altoAlertas, 'FD');
   doc.setDrawColor(...LINE);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...AMBER);
-  doc.text('Alergias:', M + 4, y + 1.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...DARK);
-  doc.text(alergias.length ? alergias.join(', ') : 'Ninguna registrada', M + 22, y + 1.5);
-  y += 6;
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...BRAND);
-  doc.text('Enfermedades crónicas:', M + 4, y + 1.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...DARK);
-  doc.text(enfermedades.length ? enfermedades.join(', ') : 'Ninguna registrada', M + 38, y + 1.5);
-  y += 6;
-  if (medicamentos) {
+
+  for (const fila of filasAlertas) {
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...BRAND);
-    doc.text('Medicamentos actuales:', M + 4, y + 1.5);
+    doc.setFontSize(9);
+    doc.setTextColor(...fila.color);
+    doc.text(recortar(doc, fila.etiqueta, anchoEtiqueta), M + 4, y + 1.5);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...DARK);
-    doc.text(medicamentos, M + 38, y + 1.5);
-    y += 6;
+    textoAjustado(doc, fila.texto, xValor, y + 1.5, anchoValor, 4.2);
+    y += fila.lineas * 4.2 + 2;
   }
   colocar(y + 4);
 
@@ -163,12 +177,23 @@ export async function generarExpedientePDF(datos: DatosExpedientePDF): Promise<v
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(...NAVY);
-    doc.text(`${consulta.cita.fecha} · ${consulta.cita.motivo}`, M + 3, yConsulta + 0.5);
+    // Cada lado se recorta a su mitad: un motivo largo no puede montarse
+    // sobre el detalle de la consulta
+    const anchoLado = anchoUtil / 2 - 6;
+    doc.text(
+      recortar(doc, `${consulta.cita.fecha} · ${consulta.cita.motivo}`, anchoLado),
+      M + 3,
+      yConsulta + 0.5,
+    );
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...GRAY);
     doc.text(
-      `${consulta.cita.tipo} · consulta de ${consulta.tipo.toLowerCase()} · atendió ${consulta.personal.nombre}`,
+      recortar(
+        doc,
+        `${consulta.cita.tipo} · consulta de ${consulta.tipo.toLowerCase()} · atendió ${consulta.personal.nombre}`,
+        anchoLado,
+      ),
       anchoUtil + M - 3,
       yConsulta + 0.5,
       { align: 'right' },
@@ -232,6 +257,7 @@ export async function generarExpedientePDF(datos: DatosExpedientePDF): Promise<v
     `Fin del expediente · documento generado por MediTeC-ITS (folio ${folio}). Contiene datos personales sensibles protegidos por la LFPDPPP.`,
     M,
     yCierre + 5,
+    { maxWidth: anchoUtil },
   );
 
   /* ---------- Pies de página en todas las hojas ---------- */

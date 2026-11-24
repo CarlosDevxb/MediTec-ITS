@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { recortar, textoAjustado, lineasDe } from '../../services/documentosPdf';
 
 /* ============================================================
    GENERADOR DE PDF · Reportes del administrador
@@ -109,24 +110,27 @@ export function generarReportePDF(tipoArchivo: string, reporte: ReportePDF) {
     doc.text('Periodo del reporte:', M + 4, y + 1);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...DARK);
-    doc.text(reporte.periodo, M + 42, y + 1);
+    // El periodo se recorta al ancho libre para no montarse sobre la etiqueta
+    doc.text(recortar(doc, reporte.periodo, anchoUtil - 42 - 8), M + 42, y + 1);
     y += 12;
   }
 
   /* ---------- Resumen (indicadores) ---------- */
   if (reporte.resumen.length > 0) {
-    const altoResumen = reporte.resumen.length * 5.4 + 7;
+    // Se miden las líneas antes de dibujar, para que el recuadro quede justo
+    const lineasResumen = reporte.resumen.map((linea) => lineasDe(doc, linea, anchoUtil - 12));
+    const altoResumen = lineasResumen.reduce((total, n) => total + n * 5.4, 0) + 7;
     doc.setFillColor(...PANEL);
     doc.rect(M, y - 4, anchoUtil, altoResumen, 'F');
     doc.setFillColor(...BRAND);
     doc.rect(M, y - 4, 1.6, altoResumen, 'F');
 
     doc.setFontSize(10);
-    reporte.resumen.forEach((linea) => {
+    reporte.resumen.forEach((linea, indice) => {
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...DARK);
-      doc.text(linea, M + 5, y + 1.2);
-      y += 5.4;
+      textoAjustado(doc, linea, M + 5, y + 1.2, anchoUtil - 12, 5.4);
+      y += lineasResumen[indice] * 5.4;
     });
     y += 6;
   }
@@ -138,7 +142,7 @@ export function generarReportePDF(tipoArchivo: string, reporte: ReportePDF) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(...NAVY);
-    doc.text(seccion.titulo, M, y);
+    doc.text(recortar(doc, seccion.titulo, anchoUtil), M, y);
     y += 2;
     doc.setDrawColor(...NAVY);
     doc.setLineWidth(0.5);
@@ -159,11 +163,13 @@ export function generarReportePDF(tipoArchivo: string, reporte: ReportePDF) {
       const conBarra = item.proporcion !== undefined;
       saltar(conBarra ? 14 : 10);
 
-      // Etiqueta (izquierda) + valor (derecha)
+      // Etiqueta (izquierda) + valor (derecha): la etiqueta se recorta al
+      // espacio que deja libre el valor, para que no se empalmen
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
       doc.setTextColor(...DARK);
-      doc.text(item.etiqueta, M, y);
+      const anchoValor = doc.getTextWidth(item.valor);
+      doc.text(recortar(doc, item.etiqueta, anchoUtil - anchoValor - 8), M, y);
 
       doc.setFont('helvetica', 'bold');
       if (item.alerta) doc.setTextColor(...AMBER);

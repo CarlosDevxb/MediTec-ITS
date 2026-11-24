@@ -170,6 +170,7 @@ export async function generarAvancePesoPDF(datos: DatosAvancePDF): Promise<void>
     `Fin del documento · folio ${folio}. Contiene datos personales sensibles protegidos por la LFPDPPP.`,
     M,
     yCierreAvance + 5,
+    { maxWidth: anchoUtil },
   );
 
   finalizar();
@@ -288,6 +289,7 @@ export async function generarExpedienteNutricionPDF(
     `Fin del expediente · documento generado por MediTeC-ITS (folio ${folio}). Contiene datos personales sensibles protegidos por la LFPDPPP.`,
     M,
     yCierre + 5,
+    { maxWidth: anchoUtil },
   );
 
   finalizar();
