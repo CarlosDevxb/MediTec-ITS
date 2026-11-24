@@ -1,0 +1,109 @@
+# Pruebas de caja negra · MediTec-ITS
+
+**Fecha de ejecución:** 24 de noviembre de 2026
+**Entorno:** aplicación local (Docker: MySQL 8.0 + API + web en `http://localhost:8080`)
+**Ámbito:** 5 interfaces · 30 casos de prueba
+
+## Criterio de evaluación
+
+El **resultado esperado** describe el comportamiento que debe tener la aplicación
+según su funcionalidad. Cuando la prueba **pasa**, el resultado obtenido coincide
+con el esperado; cuando hay diferencia, se marca como **hallazgo** al pie del
+documento.
+
+Las pruebas se ejecutaron como usuario, a través de los mismos servicios que
+consume la interfaz, sin consultar el código para definir el esperado.
+
+---
+
+## Gestión de citas
+
+| Caso de prueba | Datos ingresados | Resultado esperado | Resultado obtenido |
+|---|---|---|---|
+| Agendar nueva cita | Paciente: Jonathan Perez Lopez · Especialista: Dr Alejandro Ramos Coyotecatl (Nutrición) · Fecha: 25/11/2026 · Hora: 08:00 · Motivo: "Control nutricional de seguimiento" · Tipo: Programada | Cita agendada correctamente | Cita agendada correctamente (folio 15) |
+| Agendar cita sin motivo | Paciente: Jonathan Perez Lopez · Especialista: Dr Alejandro · Fecha: 25/11/2026 · Hora: 09:00 · Motivo: *(vacío)* | No debe agendar: falta el motivo de la cita | No agendó. Mensaje: *"El motivo de la cita es obligatorio."* (400) |
+| Agendar cita en hora ocupada | Paciente: Jonathan Perez Lopez · Especialista: Dr Alejandro · Fecha: 25/11/2026 · Hora: 10:00 *(ya tiene cita)* · Motivo: "Revisión" | No debe agendar: la hora ya está ocupada | No agendó. Mensaje: *"Ya hay una cita a las 10:00. Las citas duran 30 minutos y deben dejarse 30 minutos libres entre cada una: la siguiente disponible desde esa sería las 11:00."* (409) |
+| Agendar cita en fecha pasada | Paciente: Jonathan Perez Lopez · Especialista: Dr Alejandro · Fecha: 20/11/2026 · Hora: 08:00 · Motivo: "Control" | No debe agendar: la fecha no puede ser pasada | No agendó. Mensaje: *"La fecha no puede ser pasada."* (400) |
+| Agendar cita con motivo demasiado largo | Paciente: Jonathan Perez Lopez · Fecha: 25/11/2026 · Hora: 12:00 · Motivo: 260 caracteres | No debe agendar: el motivo excede los 255 caracteres | No agendó. Mensaje: *"El motivo no puede exceder 255 caracteres."* (400) |
+| Reagendar una cita existente | Cita 15 · Nueva fecha: 25/11/2026 · Nueva hora: 09:00 | Cita reagendada correctamente | Cita reagendada correctamente (quedó en Pendiente de confirmación) |
+
+---
+
+## Gestión de usuarios
+
+| Caso de prueba | Datos ingresados | Resultado esperado | Resultado obtenido |
+|---|---|---|---|
+| Alta de usuario válida | Nombre: "Prueba Caja Negra" · Número de control: CN-0001 · Correo: cajanegra1@meditec.mx · Fecha de nacimiento: 10/05/1995 · Género: Femenino · Rol: Recepción · Cédula: CED-9999999 · Especialidad: Enfermería · Contraseña: ClavePrueba123 | Usuario dado de alta correctamente | Usuario dado de alta correctamente (folio 16) |
+| Alta sin nombre | Nombre: *(vacío)* · Número de control: CN-0002 · Correo: cajanegra2@meditec.mx · Contraseña: ClavePrueba123 | No debe crear: falta el nombre | No creó. Mensaje: *"El nombre debe tener al menos 3 caracteres."* (400) |
+| Alta con correo inválido | Nombre: "Prueba Correo" · Correo: `no-es-correo` · Contraseña: ClavePrueba123 | No debe crear: el correo no tiene formato válido | No creó. Mensaje: *"Escribe un correo electrónico válido."* (400) |
+| Alta con número de control duplicado | Nombre: "Otra Persona" · Número de control: CN-0001 *(ya registrado)* · Contraseña: ClavePrueba123 | No debe crear: el número de control ya existe | No creó. Mensaje: *"El número de control "CN-0001" ya está registrado."* (409) |
+| Alta con contraseña corta | Nombre: "Clave Corta" · Contraseña: `abc12` (5 caracteres) | No debe crear: la contraseña es muy corta | No creó. Mensaje: *"La contraseña debe tener al menos 8 caracteres."* (400) |
+| Deshabilitar la cuenta propia | Cuenta en sesión: Administrador (AD-9999) · Acción: deshabilitar | No debe permitirlo: nadie se deshabilita a sí mismo | No lo hizo. Mensaje: *"No puedes deshabilitar tu propia cuenta."* (409) |
+
+---
+
+## Catálogos
+
+| Caso de prueba | Datos ingresados | Resultado esperado | Resultado obtenido |
+|---|---|---|---|
+| Alta de valor válido | Catálogo: Alergias · Nombre: "Polen de abedul" | Valor agregado al catálogo | Valor agregado correctamente (folio 9) |
+| Alta con nombre duplicado | Catálogo: Alergias · Nombre: "Penicilina" *(ya registrado)* | No debe crear: el valor ya existe | No creó. Mensaje: *"El valor "Penicilina" ya está registrado en Alergias."* (409) |
+| Alta con nombre vacío | Catálogo: Alergias · Nombre: *(solo espacios)* | No debe crear: el nombre es obligatorio | No creó. Mensaje: *"El nombre no puede estar vacío."* (400) |
+| Editar un valor existente | Catálogo: Alergias · Valor 9 · Nombre nuevo: "Polen de abedul y fresno" | Valor actualizado correctamente | Valor actualizado correctamente |
+| Eliminar un valor en uso | Catálogo: Tipos de paciente · Valor: "Alumno" *(asignado a pacientes)* | No debe eliminar: el valor está en uso | No eliminó. Mensaje: *"No se puede eliminar "Alumno" porque está asignado a pacientes registrados."* (409) |
+| Eliminar un valor sin uso | Catálogo: Alergias · Valor: "Polen de abedul y fresno" | Valor eliminado correctamente | Valor eliminado correctamente |
+
+---
+
+## Medicamentos
+
+| Caso de prueba | Datos ingresados | Resultado esperado | Resultado obtenido |
+|---|---|---|---|
+| Alta de medicamento válido | Nombre: "Ibuprofeno 600 mg" · Categoría: Medicamento común · Unidad: Comprimido · Stock: 50 · Descripción: "Antiinflamatorio de prueba" | Medicamento agregado al inventario | Medicamento agregado correctamente (folio 5) |
+| Alta sin nombre | Nombre: *(vacío)* · Unidad: Comprimido · Stock: 50 | No debe crear: falta el nombre | No creó. Mensaje: *"El nombre del medicamento es obligatorio."* (400) |
+| Alta con stock negativo | Nombre: "Stock negativo" · Unidad: Comprimido · Stock: -10 | No debe crear: el stock no puede ser negativo | No creó. Mensaje: *"El stock no puede ser negativo."* (400) |
+| Alta con unidad de medida inexistente | Nombre: "Unidad mala" · Unidad: id 9999 *(no registrada)* · Stock: 10 | No debe crear: la unidad no existe | No creó. Mensaje: *"La unidad de medida no existe."* (400) |
+| Editar un medicamento | Medicamento 5 · Stock: 50 → 75 · Resto de datos iguales | Medicamento actualizado correctamente | Medicamento actualizado correctamente |
+| Intentar eliminar un medicamento | Medicamento 5 · Acción: eliminar | No debe existir esa acción: los medicamentos no se eliminan (se deja el stock en 0) | No existe la opción: el servicio responde *"Ruta no encontrada."* (404) |
+
+---
+
+## Consultas
+
+| Caso de prueba | Datos ingresados | Resultado esperado | Resultado obtenido |
+|---|---|---|---|
+| Registrar consulta de atención directa | Paciente: Paciente de prueba · Motivo: "Dolor de garganta" · Síntomas: "Dolor al tragar desde hace 2 días" · Exploración: "Faringe hiperémica" · Diagnóstico: "Faringitis aguda" · Tratamiento: "Paracetamol 500 mg cada 8 horas" | Consulta registrada correctamente (crea la cita de atención directa) | Consulta registrada correctamente (folio 6, tipo Médica, con su cita de atención directa) |
+| Registrar consulta incompleta | Paciente: Paciente de prueba · Motivo: "Revisión general" · Diagnóstico y tratamiento: *(vacíos)* | No debe registrar: faltan diagnóstico y tratamiento | No registró. Mensaje: *"La consulta está incompleta."* con los campos *"El diagnóstico es obligatorio."* y *"El tratamiento es obligatorio."* (400) |
+| Registrar consulta sin paciente | Motivo: "Control" · Diagnóstico: "Normal" · Tratamiento: "Ninguno" | No debe registrar: falta el paciente | No registró. Mensaje: *"Selecciona un paciente."* (400) |
+| Registrar consulta para paciente inexistente | Paciente: id 9999 *(no registrado)* · Motivo: "Control" | No debe registrar: el paciente no existe | No registró. Mensaje: *"El paciente no existe."* (400) |
+| Dispensar insumo en conflicto con alergia | Paciente: Paciente de prueba *(alérgico a Penicilina)* · Insumo: "Penicilina 500 mg" · Cantidad: 10 | No debe dispensar: el paciente es alérgico a ese medicamento | No dispensó. Mensaje: *"No se puede dispensar "Penicilina 500 mg": el paciente tiene registrada alergia a "Penicilina". Alternativas disponibles: Ibuprofeno 200 mg, Ibuprofeno 600 mg, Loratadina 10 mg."* (409) |
+| Consultar historial de consultas | Paciente: Paciente de prueba · Acción: ver historial | Debe listar las consultas registradas de ese paciente | Listó correctamente: 1 consulta (24/11/2026, tipo Médica, "Faringitis aguda") |
+
+---
+
+## Hallazgos
+
+1. **El Administrador no puede agendar citas.** Al intentarlo responde *"Tu rol no tiene permiso para "Agenda de citas": esa acción no está concedida a "Administrador"."*. Es **correcto según el diseño**: la agenda pertenece a los perfiles clínicos (Personal médico y Enfermería), no al perfil Administrador. Se documenta para que no se interprete como un fallo.
+
+2. **Los roles de perfil Enfermería exigen cédula profesional.** El rol *Recepción* hereda el perfil *Enfermería*, así que su alta pide cédula y especialidad. Comportamiento correcto, pero conviene saberlo al diseñar los formularios.
+
+3. **El formato de alergias del cuestionario es una lista de nombres** (`alergias: ["Penicilina"]`), no una lista de objetos. Se documenta porque la captura en la interfaz debe enviarlo así.
+
+4. **No hay acción de eliminar medicamentos** (404). Coincide con el diseño: los medicamentos no se eliminan, se deja su stock en 0.
+
+## Pendiente de verificación visual
+
+Los siguientes aspectos no se pueden validar por servicio y requieren revisión en la interfaz:
+
+- ⚠️ **Descarga del expediente en PDF** (maquetación, logotipos, que no se empalmen los textos)
+- ⚠️ **Descarga de reportes del administrador** (barras, periodo, impresión)
+- ⚠️ **Diseño de las pantallas**: tablas, formularios, avisos y modales de confirmación
+- ⚠️ **Accesibilidad con teclado**: recorrido por los formularios y foco visible
+
+## Datos de prueba creados
+
+- Usuarios: `CN-0001` (Prueba Caja Negra, rol Recepción)
+- Catálogos: alergia "Polen de abedul y fresno" (creada y eliminada en la prueba)
+- Medicamentos: `Ibuprofeno 600 mg` (id 5) y `Penicilina 500 mg` (id 6)
+- Consultas: consulta de atención directa del paciente de prueba (folio 6)
+- Cuestionario de salud del paciente de prueba (alergia a Penicilina, enfermedad Asma)
