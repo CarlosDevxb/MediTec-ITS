@@ -2,7 +2,7 @@
 
 **Fecha de ejecución:** 24 de noviembre de 2026
 **Entorno:** aplicación local (Docker: MySQL 8.0 + API + web en `http://localhost:8080`)
-**Ámbito:** 5 interfaces · 30 casos de prueba · 5 errores encontrados
+**Ámbito:** 5 interfaces · 30 casos de prueba · 8 errores encontrados
 
 ## Criterio de evaluación
 
@@ -175,6 +175,49 @@ qué impacto tiene para quien usa el sistema.
 **Resultado esperado** — que las auto-citas respeten la misma regla que el resto de la agenda: 30 minutos de sesión con 30 de respiro, sin juntarse ni empalmarse.
 
 **Impacto** — el mismo paciente queda con dos citas simultáneas, lo que rompe la regla de separación que sí se aplica al agendar normalmente. Si ese día tiene turno el especialista, la rejilla de horas muestra huecos bloqueados de forma inconsistente con las citas que se ven en la agenda.
+
+---
+
+### ERROR 6 · Horarios — se permiten turnos solapados del mismo personal
+
+**Reproducción**
+1. El especialista tiene un turno el miércoles de 08:00 a 14:00.
+2. Crear otro turno para el **mismo personal**, el **mismo día**, de 12:00 a 18:00.
+
+**Resultado obtenido** — el turno se crea sin ninguna advertencia (folio 38).
+
+**Resultado esperado** — que no se permitan dos turnos del mismo personal que se pisen el mismo día (aquí se solapan de 12:00 a 14:00).
+
+**Impacto** — el personal queda con dos turnos superpuestos. El indicador de horas semanales suma las dos franjas y **cuenta doble las horas del solape** (mostraría 24 h en lugar de las 22 h reales), y en el calendario semanal se dibujan dos bloques encimados para la misma persona. Al editar o eliminar un turno solo se toca uno de los dos, dejando el otro sin que el usuario lo advierta.
+
+---
+
+### ERROR 7 · Planes de nutrición — dos planes vigentes a la vez para el mismo paciente
+
+**Reproducción**
+1. Crear un plan alimenticio para un paciente que cubra del 1 al 31 de diciembre.
+2. Crear otro plan para el **mismo paciente** que cubra del 5 al 28 de diciembre, con otra dieta y otras calorías.
+
+**Resultado obtenido** — se crea sin advertencia; quedan los dos planes registrados.
+
+**Resultado esperado** — que no se permitan dos planes del mismo paciente con periodos que se solapan: una persona no puede seguir dos dietas al mismo tiempo.
+
+**Impacto** — a partir del 5 de diciembre **los dos planes quedan vigentes a la vez** con dietas y calorías distintas (una baja en sodio de 1800 kcal y otra alta en proteína de 2200 kcal). Ni el paciente ni la nutrióloga pueden saber cuál aplicar, y los reportes cuentan planes que se pisan.
+
+---
+
+### ERROR 8 · Sesión — el acceso sigue vigente después de eliminar la cuenta
+
+**Reproducción**
+1. Crear un usuario e iniciar sesión con él (se obtiene su token).
+2. **Eliminar** esa cuenta desde el panel de administración.
+3. Seguir usando la aplicación con el token del paso 1.
+
+**Resultado obtenido** — el token sigue funcionando con normalidad: la persona eliminada puede consultar disponibilidad y todo lo que su rol permitía.
+
+**Resultado esperado** — que al eliminar una cuenta su acceso quede revocado de inmediato, o al menos que el token deje de servir.
+
+**Impacto** — una cuenta dada de baja mantiene acceso al sistema durante toda la vida del token (horas). Tratándose de expedientes y datos de salud, alguien ya no autorizado podría seguir consultando información clínica después de haber perdido su acceso.
 
 ---
 
