@@ -2,7 +2,7 @@
 
 **Fecha de ejecución:** 24 de noviembre de 2026
 **Entorno:** aplicación local (Docker: MySQL 8.0 + API + web en `http://localhost:8080`)
-**Ámbito:** 5 interfaces · 30 casos de prueba · 8 errores encontrados
+**Ámbito:** 5 interfaces · 30 casos de prueba · 13 errores encontrados (8 sin corregir)
 
 ## Criterio de evaluación
 
@@ -240,6 +240,85 @@ solape e inicio de sesión normal).
 > servidor responde el error. Queda pendiente ampliar esa advertencia temprana.
 
 Los errores 1 a 5 siguen **pendientes de corrección**.
+
+## Errores encontrados (segunda ronda)
+
+Los cinco errores siguientes se buscaron expresamente en las cinco interfaces ya
+probadas, para que cada una tenga al menos dos errores documentados. **Ninguno
+está corregido todavía.**
+
+---
+
+### ERROR 9 · Gestión de citas — se agenda a un paciente con la cuenta deshabilitada
+
+**Reproducción**
+1. Deshabilitar la cuenta de un paciente desde el panel de administración.
+2. Agendar una cita para esa persona desde la agenda.
+
+**Resultado obtenido** — la cita se crea sin problema y aparece en la agenda (folio 27).
+
+**Resultado esperado** — que no se puedan agendar citas nuevas a una cuenta deshabilitada, o al menos que se avise antes de hacerlo.
+
+**Impacto** — alguien a quien se le bloqueó el acceso (por dejar la institución, por ejemplo) sigue ocupando espacios en la agenda. La persona no puede ver su cita porque no puede entrar, pero el personal la atiende igual.
+
+---
+
+### ERROR 10 · Gestión de usuarios — el administrador puede cambiarse su propio rol
+
+**Reproducción**
+1. Iniciar sesión como administrador.
+2. Editar **la propia cuenta** y cambiarle el rol a uno menor (por ejemplo, Recepción).
+
+**Resultado obtenido** — el cambio se aplica y la cuenta queda con el rol nuevo.
+
+**Resultado esperado** — que no se permita, igual que ya se prohíbe deshabilitar la propia cuenta ("No puedes deshabilitar tu propia cuenta").
+
+**Impacto** — el administrador pierde el acceso de administración **y no puede revertirlo** (ya no tiene permisos para ello). Si era el único administrador, el sistema queda sin nadie que lo administre. Es inconsistente con la protección de la auto-deshabilitación, que sí existe. Durante la prueba fue necesario restaurar el rol con la utilidad de línea de comandos.
+
+---
+
+### ERROR 11 · Catálogos — las alertas clínicas cambian al editar el catálogo
+
+**Reproducción**
+1. Un paciente tiene registrada la alergia **"Mango"** en su expediente.
+2. Editar el valor "Mango" del catálogo y renombrarlo como **"Mango orgánico"**.
+3. Revisar las alergias del paciente.
+
+**Resultado obtenido** — la alerta del paciente ahora dice **"Mango orgánico"**.
+
+**Resultado esperado** — que la alerta conserve lo que se registró en su momento, o que al menos se avise de que el cambio afecta a los expedientes.
+
+**Impacto** — las alertas de alergia y enfermedades crónicas son información de seguridad del paciente que se muestra al atenderlo. Si alguien corrige o cambia el nombre de un valor del catálogo, **las alertas de todos los pacientes cambian a la vez**, sin que nadie lo haya decidido y sin dejar rastro de qué decía antes.
+
+---
+
+### ERROR 12 · Consultas — se crea un plan solapado desde la consulta (salta la regla de planes)
+
+**Reproducción**
+1. Un paciente ya tiene un plan alimenticio que cubre el mes.
+2. Registrar una **consulta** que incluya un plan alimenticio cuyo periodo se pise con el existente.
+
+**Resultado obtenido** — la consulta se registra y crea el plan sin ninguna advertencia.
+
+**Resultado esperado** — que se aplique la misma regla que al crear un plan directamente: no se permiten dos planes del mismo paciente con periodos que se solapan.
+
+**Impacto** — es una vía para saltarse la restricción de planes solapados. Al registrar una consulta con plan se pueden acumular varios planes vigentes a la vez con dietas distintas, que es justo el problema que se corrige al crear el plan desde su propia pantalla.
+
+---
+
+### ERROR 13 · Medicamentos — se aceptan nombres basura que los catálogos rechazan
+
+**Reproducción**
+1. Intentar crear un valor de catálogo con 50 veces la misma letra → el sistema lo rechaza ("El nombre no debe repetir la misma letra tres veces").
+2. Intentar crear un **medicamento** con ese mismo nombre de 50 letras repetidas.
+
+**Resultado obtenido** — el medicamento se crea sin ninguna advertencia (folio 11).
+
+**Resultado esperado** — que los medicamentos apliquen la misma protección que los catálogos contra nombres sin sentido.
+
+**Impacto** — validación inconsistente entre módulos: los catálogos protegen contra capturas basura pero el inventario no. Un nombre así aparecería después en las recetas, en los insumos de cada consulta y en los reportes, dificultando la lectura clínica.
+
+---
 
 ## Datos de prueba creados
 
