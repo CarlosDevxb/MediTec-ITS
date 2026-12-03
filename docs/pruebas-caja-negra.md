@@ -2,7 +2,7 @@
 
 **Fecha de ejecución:** 24 de noviembre de 2026
 **Entorno:** aplicación local (Docker: MySQL 8.0 + API + web en `http://localhost:8080`)
-**Ámbito:** 5 interfaces · 30 casos de prueba
+**Ámbito:** 5 interfaces · 30 casos de prueba · 5 errores encontrados
 
 ## Criterio de evaluación
 
@@ -99,6 +99,84 @@ Los siguientes aspectos no se pueden validar por servicio y requieren revisión 
 - ⚠️ **Descarga de reportes del administrador** (barras, periodo, impresión)
 - ⚠️ **Diseño de las pantallas**: tablas, formularios, avisos y modales de confirmación
 - ⚠️ **Accesibilidad con teclado**: recorrido por los formularios y foco visible
+
+## Errores encontrados
+
+Los cinco errores siguientes se detectaron al probar la interacción de usuario más
+allá de los casos felices. Cada uno incluye cómo reproducirlo, qué se esperaba y
+qué impacto tiene para quien usa el sistema.
+
+---
+
+### ERROR 1 · Gestión de citas — el servidor acepta horas fuera de la rejilla
+
+**Reproducción**
+1. Agendar una cita indicando la hora `08:30`, cuando el turno del especialista es de 08:00 a 14:00 y la interfaz solo ofrece horas en punto (08:00, 09:00, 10:00…).
+
+**Resultado obtenido** — la cita se crea sin problema (folio 18, hora 08:30).
+
+**Resultado esperado** — que el servidor rechace la hora o la ajuste a un hueco de la rejilla, igual que hace la interfaz.
+
+**Impacto** — la cita creada no corresponde a ningún hueco visible, pero **bloquea los huecos de las 08:00 y las 09:00** (por la regla de 30 minutos de sesión + 30 de respiro). Quien agenda ve esas horas como "ocupadas" sin ver ninguna cita que lo justifique, y la agenda muestra una cita a una hora que ningún usuario pudo elegir.
+
+---
+
+### ERROR 2 · Gestión de usuarios — se asigna carrera a un paciente que no es alumno
+
+**Reproducción**
+1. Dar de alta un usuario con rol *Paciente*.
+2. Elegir como tipo de paciente **Docente**.
+3. Indicar de todos modos una **carrera**.
+
+**Resultado obtenido** — el usuario se crea y su expediente queda como *Docente* con la carrera "Ingenieria En Sistemas Computacionales" asignada.
+
+**Resultado esperado** — que la carrera se ignore o se rechace, porque solo aplica a los pacientes de tipo Alumno.
+
+**Impacto** — el expediente guarda un dato incoherente. Los reportes que agrupan pacientes por carrera cuentan a personas que no son alumnos, y el formulario deja elegir un dato que no corresponde. Lo mismo ocurre al **consolidar** tipos de paciente: al pasar alumnos a otro tipo, conservan su carrera.
+
+---
+
+### ERROR 3 · Catálogos — dos unidades de medida pueden compartir abreviatura
+
+**Reproducción**
+1. En *Catálogos → Unidades de medida* existe "Comprimido" con abreviatura **COMP**.
+2. Crear otra unidad llamada "Unidad Con Abreviatura Repetida" también con abreviatura **COMP**.
+
+**Resultado obtenido** — se crea sin ninguna advertencia (folio 2).
+
+**Resultado esperado** — que no se permitan dos unidades con la misma abreviatura, igual que no se permiten dos valores con el mismo nombre.
+
+**Impacto** — la abreviatura es lo que se muestra en las etiquetas del inventario y en los insumos de cada consulta. Con dos unidades marcadas "COMP", al leer *"5 COMP"* no se puede saber a cuál se refiere, y al capturar no se distingue cuál se está eligiendo.
+
+---
+
+### ERROR 4 · Medicamentos — el historial clínico se reescribe al editar un medicamento
+
+**Reproducción**
+1. Registrar una consulta que dispense **"Loratadina 10 mg"**.
+2. Después, editar ese medicamento y renombrarlo como **"Loratadina 500 mg"**.
+3. Revisar el historial de la consulta registrada en el paso 1.
+
+**Resultado obtenido** — la consulta muestra el insumo como **"Loratadina 500 mg"**.
+
+**Resultado esperado** — que la consulta conserve lo que realmente se dispensó en su momento ("Loratadina 10 mg").
+
+**Impacto** — el expediente deja de ser un registro fiel de lo que se administró al paciente. Si se corrige un nombre por error o se cambia la concentración, **todas las consultas anteriores cambian de nombre**, y en una revisión por efecto adverso no se puede saber qué recibió realmente la persona. Es el error más serio de los cinco por afectar la trazabilidad clínica.
+
+---
+
+### ERROR 5 · Consultas — las auto-citas de atención directa se solapan
+
+**Reproducción**
+1. Registrar dos consultas de *atención directa* (sin cita previa) para el mismo paciente, una tras otra.
+
+**Resultado obtenido** — se crean dos citas "Atención directa" **con la misma hora exacta** (ambas a las 22:51), una por cada consulta.
+
+**Resultado esperado** — que las auto-citas respeten la misma regla que el resto de la agenda: 30 minutos de sesión con 30 de respiro, sin juntarse ni empalmarse.
+
+**Impacto** — el mismo paciente queda con dos citas simultáneas, lo que rompe la regla de separación que sí se aplica al agendar normalmente. Si ese día tiene turno el especialista, la rejilla de horas muestra huecos bloqueados de forma inconsistente con las citas que se ven en la agenda.
+
+---
 
 ## Datos de prueba creados
 
