@@ -178,7 +178,7 @@ qué impacto tiene para quien usa el sistema.
 
 ---
 
-### ERROR 6 · Horarios — se permiten turnos solapados del mismo personal
+### ERROR 6 · Horarios — se permiten turnos solapados del mismo personal ✅ corregido
 
 **Reproducción**
 1. El especialista tiene un turno el miércoles de 08:00 a 14:00.
@@ -192,7 +192,7 @@ qué impacto tiene para quien usa el sistema.
 
 ---
 
-### ERROR 7 · Planes de nutrición — dos planes vigentes a la vez para el mismo paciente
+### ERROR 7 · Planes de nutrición — dos planes vigentes a la vez para el mismo paciente ✅ corregido
 
 **Reproducción**
 1. Crear un plan alimenticio para un paciente que cubra del 1 al 31 de diciembre.
@@ -206,7 +206,7 @@ qué impacto tiene para quien usa el sistema.
 
 ---
 
-### ERROR 8 · Sesión — el acceso sigue vigente después de eliminar la cuenta
+### ERROR 8 · Sesión — el acceso sigue vigente después de eliminar la cuenta ✅ corregido
 
 **Reproducción**
 1. Crear un usuario e iniciar sesión con él (se obtiene su token).
@@ -220,6 +220,26 @@ qué impacto tiene para quien usa el sistema.
 **Impacto** — una cuenta dada de baja mantiene acceso al sistema durante toda la vida del token (horas). Tratándose de expedientes y datos de salud, alguien ya no autorizado podría seguir consultando información clínica después de haber perdido su acceso.
 
 ---
+
+## Correcciones aplicadas
+
+Los errores 6, 7 y 8 (áreas de horarios, planes de nutrición y sesión) ya están
+corregidos y verificados contra la aplicación:
+
+| Error | Corrección | Verificación |
+|---|---|---|
+| 6 · Turnos solapados | `horarios.service.ts` rechaza cualquier solape entre turnos del mismo personal el mismo día, no solo la coincidencia exacta | el turno de 12:00-18:00 sobre el de 08:00-14:00 responde 409 explicando con cuál se pisa |
+| 7 · Planes solapados | `planes.service.ts` no permite crear ni editar un plan cuyo periodo se pise con otro del mismo paciente que no esté cancelado | un plan del 10 al 20 de diciembre sobre uno del 1 al 31 responde 409 indicando el periodo ocupado |
+| 8 · Token tras eliminar la cuenta | `verificarToken` comprueba en cada petición que la cuenta siga existiendo y activa, de modo que el acceso se revoca al instante | el token de una cuenta eliminada responde 401 desde ese momento |
+
+Los flujos válidos siguen funcionando igual (turnos sin solape, planes sin
+solape e inicio de sesión normal).
+
+> **Nota:** el formulario de horarios advierte en tiempo real solo de los
+> turnos duplicados exactos; el solape se detecta al guardar, cuando el
+> servidor responde el error. Queda pendiente ampliar esa advertencia temprana.
+
+Los errores 1 a 5 siguen **pendientes de corrección**.
 
 ## Datos de prueba creados
 

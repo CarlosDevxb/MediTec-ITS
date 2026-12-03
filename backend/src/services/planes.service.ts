@@ -1,6 +1,6 @@
 import type { PoolConnection } from 'mysql2/promise';
 import pool from '../db/pool';
-import { errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
+import { errorConflicto, errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
 import { fechaISO, hoyISO } from '../utils/fechas';
 import { asegurarPacienteExiste } from './pacientes.service';
 import type {
@@ -109,11 +109,44 @@ export async function buscarPlan(id: number): Promise<PlanAlimenticio | null> {
  * Crea un plan alimenticio para un paciente. El estatus inicial se decide
  * con el periodo: 'Vigente' si ya empezó, 'Por iniciar' en otro caso.
  */
+/**
+ * Un paciente no puede tener dos planes alimenticios a la vez: se rechaza el
+ * alta o la edición si su periodo se pisa con otro plan que no esté cancelado.
+ */
+async function asegurarPeriodoLibre(
+  pacienteId: number,
+  fechaInicio: string,
+  fechaFin: string,
+  excluirId?: number,
+): Promise<void> {
+  const [filas] = await pool.query(
+    `SELECT id_plan, fecha_inicio, fecha_fin
+       FROM plan_alimenticio
+      WHERE pacientes_id_paciente = ?
+        AND estatus <> 'Cancelado'
+        AND fecha_inicio <= ? AND fecha_fin >= ?
+        AND id_plan <> ?
+      LIMIT 1`,
+    [pacienteId, fechaFin, fechaInicio, excluirId ?? 0],
+  );
+
+  const encontrado = (filas as Array<Record<string, unknown>>)[0];
+  if (!encontrado) return;
+
+  throw errorConflicto(
+    `El paciente ya tiene un plan alimenticio que cubre del ${fechaISO(encontrado['fecha_inicio'])} al ${fechaISO(
+      encontrado['fecha_fin'],
+    )}. Cancela o modifica ese plan antes de crear otro que se pise con él.`,
+  );
+}
+
 export async function crearPlan(
   personalMedicoId: number,
   datos: DatosCrearPlan,
 ): Promise<PlanAlimenticio> {
   await asegurarPacienteExiste(datos.pacienteId);
+  await asegurarPeriodoLibre(datos.pacienteId, datos.fechaInicio, datos.fechaFin);
+
   const id = await insertarPlanEn(pool, personalMedicoId, datos);
 
   const plan = await buscarPlan(id);
@@ -157,6 +190,9 @@ export async function actualizarPlan(
 ): Promise<PlanAlimenticio> {
   const actual = await buscarPlan(id);
   if (!actual) throw errorNoEncontrado('El plan alimenticio no existe.');
+
+  // Al mover el periodo no debe pisarse con otro plan del mismo paciente
+  await asegurarPeriodoLibre(actual.pacienteId, datos.fechaInicio, datos.fechaFin, id);
 
   await pool.query(
     `UPDATE plan_alimenticio
