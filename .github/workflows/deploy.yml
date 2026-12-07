@@ -61,15 +61,20 @@ jobs:
         # `crear:admin` es idempotente: si la base está vacía crea los roles
         # base, los tipos de paciente y el primer administrador; si ya tiene
         # datos, no duplica nada y conserva la contraseña existente.
-        # Se espera a que MySQL acepte consultas antes de ejecutarlo.
+        #
+        # MySQL tarda en estar disponible aunque el contenedor ya exista, así
+        # que se reintenta hasta que responda; si nunca lo hace, el despliegue
+        # falla en lugar de continuar con la base sin inicializar.
         for intento in $(seq 1 30); do
-          if docker compose exec -T db mysqladmin ping --silent > /dev/null 2>&1; then
-            break
+          if docker compose exec -T backend npm run crear:admin; then
+            echo "Datos iniciales listos"
+            exit 0
           fi
-          echo "Esperando a que MySQL esté listo… ($intento/30)"
-          sleep 2
+          echo "MySQL aún no responde. Reintentando… ($intento/30)"
+          sleep 5
         done
-        docker compose exec -T backend npm run crear:admin
+        echo "No se pudo inicializar la base de datos"
+        exit 1
 
     - name: Verificar que el sistema responde
       run: |
