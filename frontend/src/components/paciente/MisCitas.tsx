@@ -6,7 +6,6 @@ import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Aviso from '../ui/Aviso';
 import { useAviso } from '../ui/useAviso';
-import { useEvento } from '../../hooks/useEvento';
 import EstadoVista from '../ui/EstadoVista';
 import Modal from '../ui/Modal';
 import { Field, Input, Select } from '../ui/Input';
@@ -28,6 +27,7 @@ import {
 import AgendaPorDia from '../atencion/AgendaPorDia';
 import ReagendarCita from '../atencion/ReagendarCita';
 import SelectorCita from '../atencion/SelectorCita';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    MIS CITAS (PACIENTE) · El paciente agenda sus citas con el

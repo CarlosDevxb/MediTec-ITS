@@ -22,6 +22,7 @@ import {
   type Rol,
 } from '../../services/administracion.service';
 import RolForm from './RolForm';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: ROLES · Lista + subpáginas de alta y edición
@@ -65,6 +66,9 @@ export default function Roles() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['rol:creado', 'rol:actualizado', 'rol:eliminado'], cargar);
 
   /* ---------- Guardado ---------- */
   const guardarRol = async (datos: DatosRol) => {

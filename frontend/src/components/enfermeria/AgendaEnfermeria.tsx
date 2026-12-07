@@ -15,7 +15,6 @@ import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Aviso from '../ui/Aviso';
 import { useAviso } from '../ui/useAviso';
-import { useEvento } from '../../hooks/useEvento';
 import AgendaPorDia from '../atencion/AgendaPorDia';
 import ReagendarCita from '../atencion/ReagendarCita';
 import EstadoVista from '../ui/EstadoVista';
@@ -38,6 +37,7 @@ import {
 } from '../../services/operacion.service';
 import SelectorPaciente from '../atencion/SelectorPaciente';
 import SelectorCita from '../atencion/SelectorCita';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    AGENDA (ENFERMERÍA) · Registro de citas con el personal de

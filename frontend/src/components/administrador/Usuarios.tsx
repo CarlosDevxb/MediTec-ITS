@@ -12,7 +12,6 @@ import ModalResultado from '../ui/ModalResultado';
 import type { Column } from '../ui/DataTable';
 import { Field, Input, Select } from '../ui/Input';
 import { useAviso } from '../ui/useAviso';
-import { useEvento } from '../../hooks/useEvento';
 import { mensajeDeError } from '../../services/api';
 import { descargarExcel, nombreArchivo } from '../../services/excel.service';
 import { obtenerSesion } from '../../services/sesion';
@@ -30,6 +29,7 @@ import {
 } from '../../services/administracion.service';
 import UsuarioForm from './UsuarioForm';
 import ImportadorExcel, { type ColumnaImportacion } from './ImportadorExcel';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: USUARIOS · Lista con búsqueda y filtro + acciones

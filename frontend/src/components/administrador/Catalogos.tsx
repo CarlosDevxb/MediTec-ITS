@@ -10,7 +10,6 @@ import ModalResultado from '../ui/ModalResultado';
 import { Field, Select } from '../ui/Input';
 import type { Column } from '../ui/DataTable';
 import { useAviso } from '../ui/useAviso';
-import { useEvento } from '../../hooks/useEvento';
 import { mensajeDeError } from '../../services/api';
 import {
   listarCatalogos,
@@ -24,6 +23,7 @@ import {
 } from '../../services/administracion.service';
 import CatalogoForm from './CatalogoForm';
 import { ICONOS_CATALOGO, ICONO_POR_DEFECTO } from './iconosCatalogo';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: CATÁLOGOS · Administración de las tablas `cat_*`

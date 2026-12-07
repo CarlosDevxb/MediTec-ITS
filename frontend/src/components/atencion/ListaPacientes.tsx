@@ -14,6 +14,7 @@ import {
   type ExpedientePaciente,
 } from '../../services/atencion.service';
 import ExpedienteVista from './ExpedienteVista';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    PACIENTES (DOCTOR) · Buscador + acceso al expediente clínico
@@ -46,6 +47,9 @@ export default function ListaPacientes() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['paciente:creado', 'paciente:actualizado'], cargar);
 
   const abrirExpediente = async (paciente: PacienteResumen) => {
     setCargandoExpediente(true);

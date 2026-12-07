@@ -16,7 +16,6 @@ import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Aviso from '../ui/Aviso';
 import { useAviso } from '../ui/useAviso';
-import { useEvento } from '../../hooks/useEvento';
 import AgendaPorDia from './AgendaPorDia';
 import ReagendarCita from './ReagendarCita';
 import EstadoVista from '../ui/EstadoVista';
@@ -36,6 +35,7 @@ import {
 
 import SelectorPaciente from './SelectorPaciente';
 import SelectorCita from './SelectorCita';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    AGENDA (NUTRICIÓN) · Citas de la nutrióloga con sus reglas:

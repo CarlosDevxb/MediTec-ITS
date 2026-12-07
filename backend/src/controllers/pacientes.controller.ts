@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { errorProhibido, errorValidacion } from '../utils/erroresHttp';
 import { textoObligatorio } from '../utils/parametros';
+import { emitirEvento } from '../utils/eventos';
 import type {
   DatosCrearPaciente,
   DatosActualizarExpediente,
@@ -73,6 +74,7 @@ export async function guardarCuestionario(req: Request, res: Response, next: Nex
       id,
       req.body as DatosCuestionario,
     );
+    emitirEvento('paciente:actualizado');
     res.json({
       mensaje: `Cuestionario de salud guardado para ${expediente.nombre}.`,
       datos: expediente,
@@ -104,6 +106,7 @@ export async function crearPaciente(req: Request, res: Response, next: NextFunct
     const { paciente, contrasenaTemporal } = await servicio.crearPaciente(
       req.body as DatosCrearPaciente,
     );
+    emitirEvento('paciente:creado');
     res.status(201).json({
       mensaje: `Expediente abierto para ${paciente.nombre}.`,
       datos: { paciente, contrasenaTemporal },
@@ -123,6 +126,7 @@ export async function actualizarExpediente(req: Request, res: Response, next: Ne
       id,
       req.body as DatosActualizarExpediente,
     );
+    emitirEvento('paciente:actualizado');
     res.json({ mensaje: `Expediente de ${paciente.nombre} actualizado.`, datos: paciente });
   } catch (error) {
     next(error);

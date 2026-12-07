@@ -17,6 +17,7 @@ import {
   type ConsultaDetalle,
 } from '../../services/atencion.service';
 import DetalleConsulta from '../atencion/DetalleConsulta';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    HISTORIAL DE CONSULTAS (DOCTOR) · Listado global de atenciones
@@ -56,6 +57,9 @@ export default function HistorialConsultas() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['consulta:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   const verDetalle = async (consulta: ConsultaResumen) => {
     setCargandoDetalle(true);

@@ -20,7 +20,6 @@ import {
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
 import Aviso from '../ui/Aviso';
-import { useEvento } from '../../hooks/useEvento';
 import { useAviso } from '../ui/useAviso';
 import EmptyState from '../ui/EmptyState';
 import EstadoVista from '../ui/EstadoVista';
@@ -52,6 +51,7 @@ import {
 } from '../../services/operacion.service';
 import PlanReagendamientoVista from './PlanReagendamientoVista';
 import HorarioForm from './HorarioForm';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: HORARIOS · Calendario semanal (lunes a viernes)

@@ -27,6 +27,7 @@ import MisCitas from './MisCitas';
 import MiExpediente from './MiExpediente';
 import MiPlan from './MiPlan';
 import MiInformacion from './MiInformacion';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ================= MENÚ DEL PACIENTE ================= */
 const MENU_PACIENTE: SidebarSection[] = [
@@ -109,6 +110,12 @@ export default function PanelPaciente() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en mi expediente o mis citas desde otra vista: se actualiza solo
+  useEvento(
+    ['paciente:actualizado', 'consulta:creada', 'cita:creada', 'cita:actualizada', 'cita:cancelada'],
+    cargar,
+  );
 
   /* ---------- Cargando / error ---------- */
   if (cargando || error || !expediente) {

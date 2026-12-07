@@ -12,7 +12,6 @@ import {
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
 import Aviso from '../ui/Aviso';
-import { useEvento } from '../../hooks/useEvento';
 import { useAviso } from '../ui/useAviso';
 import IconButton from '../ui/IconButton';
 import Badge from '../ui/Badge';
@@ -36,6 +35,7 @@ import {
 import type { ValorCatalogo } from '../../services/administracion.service';
 import MedicamentoForm from './MedicamentoForm';
 import ImportadorExcel, { type ColumnaImportacion } from './ImportadorExcel';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: MEDICAMENTOS · Inventario + subpáginas de alta y edición
