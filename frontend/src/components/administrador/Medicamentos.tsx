@@ -12,6 +12,7 @@ import {
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
 import Aviso from '../ui/Aviso';
+import { useEvento } from '../../hooks/useEvento';
 import { useAviso } from '../ui/useAviso';
 import IconButton from '../ui/IconButton';
 import Badge from '../ui/Badge';
@@ -126,6 +127,12 @@ export default function Medicamentos() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en el inventario desde otra vista: se actualiza sola
+  useEvento(
+    ['medicamento:creado', 'medicamento:actualizado', 'medicamento:importado'],
+    cargar,
+  );
 
   /* ---------- Guardado (alta / edición) ---------- */
   const guardarMedicamento = async (datos: DatosMedicamento) => {

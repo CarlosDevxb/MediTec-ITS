@@ -10,6 +10,7 @@ import ModalResultado from '../ui/ModalResultado';
 import { Field, Select } from '../ui/Input';
 import type { Column } from '../ui/DataTable';
 import { useAviso } from '../ui/useAviso';
+import { useEvento } from '../../hooks/useEvento';
 import { mensajeDeError } from '../../services/api';
 import {
   listarCatalogos,
@@ -100,6 +101,15 @@ export default function Catalogos() {
   useEffect(() => {
     if (catalogoId) void cargarValores(catalogoId);
   }, [catalogoId, cargarValores]);
+
+  // Cambios en los catálogos desde otra vista: se actualiza sola
+  useEvento(
+    ['catalogo:creado', 'catalogo:actualizado', 'catalogo:eliminado', 'catalogo:consolidado'],
+    () => {
+      void cargarCatalogos();
+      if (catalogoId) void cargarValores(catalogoId);
+    },
+  );
 
   /* ---------- Cambio de pestaña (con navegación por teclado) ---------- */
   const irA = (id: string) => {

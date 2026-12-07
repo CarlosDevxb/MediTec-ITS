@@ -2,7 +2,7 @@
 
 **Fecha de ejecución:** 24 de noviembre de 2026
 **Entorno:** aplicación local (Docker: MySQL 8.0 + API + web en `http://localhost:8080`)
-**Ámbito:** 5 interfaces · 30 casos de prueba · 13 errores encontrados (9 sin corregir)
+**Ámbito:** 5 interfaces · 30 casos de prueba · 13 errores encontrados (8 sin corregir)
 
 ## Criterio de evaluación
 

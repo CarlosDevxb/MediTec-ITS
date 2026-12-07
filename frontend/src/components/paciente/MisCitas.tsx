@@ -6,6 +6,7 @@ import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Aviso from '../ui/Aviso';
 import { useAviso } from '../ui/useAviso';
+import { useEvento } from '../../hooks/useEvento';
 import EstadoVista from '../ui/EstadoVista';
 import Modal from '../ui/Modal';
 import { Field, Input, Select } from '../ui/Input';
@@ -103,6 +104,9 @@ export default function MisCitas({ expediente }: MisCitasProps) {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en mis citas desde otra vista: se actualiza sola
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   /* ---------- Disponibilidad del especialista elegido ----------
      Con un solo especialista el selector lo elige solo (ver hooks/):

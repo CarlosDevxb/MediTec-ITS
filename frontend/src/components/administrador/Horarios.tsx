@@ -20,6 +20,7 @@ import {
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
 import Aviso from '../ui/Aviso';
+import { useEvento } from '../../hooks/useEvento';
 import { useAviso } from '../ui/useAviso';
 import EmptyState from '../ui/EmptyState';
 import EstadoVista from '../ui/EstadoVista';
@@ -204,6 +205,12 @@ export default function Horarios() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios de horarios desde otra vista: el calendario se actualiza solo
+  useEvento(
+    ['horario:creado', 'horario:actualizado', 'horario:eliminado'],
+    cargar,
+  );
 
   /* ---------- Guardado (alta y edición del turno completo) ---------- */
   const guardarHorario = async (datos: DatosHorarios | DatosActualizarTurno) => {

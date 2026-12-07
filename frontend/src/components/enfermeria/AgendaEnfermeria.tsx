@@ -15,6 +15,7 @@ import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Aviso from '../ui/Aviso';
 import { useAviso } from '../ui/useAviso';
+import { useEvento } from '../../hooks/useEvento';
 import AgendaPorDia from '../atencion/AgendaPorDia';
 import ReagendarCita from '../atencion/ReagendarCita';
 import EstadoVista from '../ui/EstadoVista';
@@ -114,6 +115,9 @@ export default function AgendaEnfermeria() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en la agenda desde otra vista: se actualiza sola
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   /* ---------- Validación en tiempo real del alta ----------
      El día y la hora los garantiza `SelectorCita` (la disponibilidad

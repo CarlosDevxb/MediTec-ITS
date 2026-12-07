@@ -12,6 +12,7 @@ import ModalResultado from '../ui/ModalResultado';
 import type { Column } from '../ui/DataTable';
 import { Field, Input, Select } from '../ui/Input';
 import { useAviso } from '../ui/useAviso';
+import { useEvento } from '../../hooks/useEvento';
 import { mensajeDeError } from '../../services/api';
 import { descargarExcel, nombreArchivo } from '../../services/excel.service';
 import { obtenerSesion } from '../../services/sesion';
@@ -156,6 +157,12 @@ export default function Usuarios() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Otro panel dio de alta o cambió un usuario: la lista se actualiza sola
+  useEvento(
+    ['usuario:creado', 'usuario:actualizado', 'usuario:eliminado', 'usuario:estatus'],
+    cargar,
+  );
 
   /* ---------- Filtros ---------- */
   const usuariosFiltrados = useMemo(() => {

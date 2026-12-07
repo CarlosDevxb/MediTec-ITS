@@ -3,6 +3,8 @@
    (localStorage) + utilidades de cierre y redirección por rol.
    ============================================================ */
 
+import { conectarEventos, desconectarEventos } from './eventos.service';
+
 const CLAVE_TOKEN = 'meditec:token';
 const CLAVE_USUARIO = 'meditec:usuario';
 
@@ -31,6 +33,8 @@ export function guardarSesion(token: string, usuario: UsuarioSesion): void {
   if (!enNavegador()) return;
   localStorage.setItem(CLAVE_TOKEN, token);
   localStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario));
+  // Con la sesión abierta se escuchan los cambios del sistema en tiempo real
+  conectarEventos(token);
 }
 
 export function obtenerSesion(): Sesion | null {
@@ -52,6 +56,7 @@ export function obtenerToken(): string | null {
 /** Cierra la sesión y vuelve al login */
 export function cerrarSesion(): void {
   if (!enNavegador()) return;
+  desconectarEventos();
   localStorage.removeItem(CLAVE_TOKEN);
   localStorage.removeItem(CLAVE_USUARIO);
   window.location.href = '/login';

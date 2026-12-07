@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { errorValidacion } from '../utils/erroresHttp';
+import { emitirEvento } from '../utils/eventos';
 import { textoObligatorio } from '../utils/parametros';
 import type { DatosMedicamento } from '../validaciones/medicamentos.validacion';
 import {
@@ -38,6 +39,7 @@ export async function listarMedicamentos(_req: Request, res: Response, next: Nex
 export async function crearMedicamento(req: Request, res: Response, next: NextFunction) {
   try {
     const medicamento = await servicio.crearMedicamento(req.body as DatosMedicamento);
+    emitirEvento('medicamento:creado');
     res.status(201).json({
       mensaje: `Medicamento "${medicamento.nombre}" agregado al inventario.`,
       datos: medicamento,
@@ -52,6 +54,7 @@ export async function actualizarMedicamento(req: Request, res: Response, next: N
   try {
     const id = leerId(req.params.id);
     const medicamento = await servicio.actualizarMedicamento(id, req.body as DatosMedicamento);
+    emitirEvento('medicamento:actualizado');
     res.json({
       mensaje: `Medicamento "${medicamento.nombre}" actualizado.`,
       datos: medicamento,
@@ -92,6 +95,7 @@ export async function importarMedicamentos(req: Request, res: Response, next: Ne
 
     if (validas.length > 0) {
       resultados.push(...(await servicioImportacion.importarMedicamentos(validas)));
+    emitirEvento('medicamento:importado');
     }
     resultados.sort((a, b) => a.fila - b.fila);
 
