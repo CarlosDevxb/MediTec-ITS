@@ -32,19 +32,18 @@ jobs:
     - name: Inicializar la base de datos (solo el primer despliegue)
       working-directory: /home/carloslnx/meditec-prod
       run: |
-        # Si la base está vacía (primer arranque), se crean los roles base,
-        # los tipos de paciente y el primer administrador. En los despliegues
-        # siguientes la base ya tiene datos y este paso no toca nada.
-        USUARIOS=$(docker compose exec -T db mysql -uroot -p"$CONTRASENA_BD" -N -e "SELECT COUNT(*) FROM usuarios" 2>/dev/null | tr -d '[:space:]' || echo "")
-        if [ -z "$USUARIOS" ] || [ "$USUARIOS" = "0" ]; then
-          echo "Base de datos vacía: creando datos iniciales"
-          docker compose exec -T backend npm run crear:admin
-        else
-          echo "Base de datos con $USUARIOS usuario(s): se conserva el contenido"
-        fi
-      env:
-        # Contraseña de root de MySQL, definida como secreto del repositorio
-        CONTRASENA_BD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        # `crear:admin` es idempotente: si la base está vacía crea los roles
+        # base, los tipos de paciente y el primer administrador; si ya tiene
+        # datos, no duplica nada y conserva la contraseña existente.
+        # Se espera a que MySQL acepte consultas antes de ejecutarlo.
+        for intento in $(seq 1 30); do
+          if docker compose exec -T db mysqladmin ping --silent > /dev/null 2>&1; then
+            break
+          fi
+          echo "Esperando a que MySQL esté listo… ($intento/30)"
+          sleep 2
+        done
+        docker compose exec -T backend npm run crear:admin
 
     - name: Verificar que el sistema responde
       run: |
