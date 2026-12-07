@@ -1,5 +1,5 @@
 import pool from '../db/pool';
-import { errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
+import { errorConflicto, errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
 import { fechaISO, fechaHoraTexto } from '../utils/fechas';
 import { generarContrasenaTemporal } from '../utils/contrasenas';
 import { ROL_PACIENTE } from '../config/roles';
@@ -260,6 +260,34 @@ export async function asegurarPacienteExiste(pacienteId: number): Promise<void> 
     throw errorValidacion('El paciente no existe.', [
       { campo: 'pacienteId', mensaje: 'Selecciona un paciente registrado.' },
     ]);
+  }
+}
+
+/**
+ * Comprueba que el paciente exista y que su cuenta siga activa.
+ * Se exige al agendar o mover una cita: alguien con la cuenta deshabilitada
+ * no debe ocupar espacios en la agenda, aunque su expediente se conserve.
+ */
+export async function asegurarPacienteActivo(pacienteId: number): Promise<void> {
+  const [filas] = await pool.query(
+    `SELECT u.estatus
+       FROM pacientes p
+       JOIN usuarios u ON u.id_usuarios = p.usuarios_id_usuarios
+      WHERE p.id_paciente = ?
+      LIMIT 1`,
+    [pacienteId],
+  );
+
+  const registro = (filas as Array<Record<string, unknown>>)[0];
+  if (!registro) {
+    throw errorValidacion('El paciente no existe.', [
+      { campo: 'pacienteId', mensaje: 'Selecciona un paciente registrado.' },
+    ]);
+  }
+  if (Number(registro['estatus']) !== 1) {
+    throw errorConflicto(
+      'La cuenta de ese paciente está deshabilitada: no se le pueden agendar citas. Reactiva su cuenta para continuar.',
+    );
   }
 }
 

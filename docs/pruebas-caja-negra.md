@@ -223,23 +223,23 @@ qué impacto tiene para quien usa el sistema.
 
 ## Correcciones aplicadas
 
-Los errores 6, 7 y 8 (áreas de horarios, planes de nutrición y sesión) ya están
-corregidos y verificados contra la aplicación:
+Los errores 6, 7, 8 y 9 ya están corregidos y verificados contra la aplicación:
 
 | Error | Corrección | Verificación |
 |---|---|---|
 | 6 · Turnos solapados | `horarios.service.ts` rechaza cualquier solape entre turnos del mismo personal el mismo día, no solo la coincidencia exacta | el turno de 12:00-18:00 sobre el de 08:00-14:00 responde 409 explicando con cuál se pisa |
 | 7 · Planes solapados | `planes.service.ts` no permite crear ni editar un plan cuyo periodo se pise con otro del mismo paciente que no esté cancelado | un plan del 10 al 20 de diciembre sobre uno del 1 al 31 responde 409 indicando el periodo ocupado |
 | 8 · Token tras eliminar la cuenta | `verificarToken` comprueba en cada petición que la cuenta siga existiendo y activa, de modo que el acceso se revoca al instante | el token de una cuenta eliminada responde 401 desde ese momento |
+| 9 · Cita a paciente deshabilitado | `pacientes.service.ts` comprueba que la cuenta del paciente siga activa al agendar y al reagendar (`asegurarPacienteActivo`) | agendar o mover la cita de una cuenta deshabilitada responde 409 indicando que hay que reactivarla |
 
 Los flujos válidos siguen funcionando igual (turnos sin solape, planes sin
-solape e inicio de sesión normal).
+solape, pacientes activos e inicio de sesión normal).
 
 > **Nota:** el formulario de horarios advierte en tiempo real solo de los
 > turnos duplicados exactos; el solape se detecta al guardar, cuando el
 > servidor responde el error. Queda pendiente ampliar esa advertencia temprana.
 
-Los errores 1 a 5 siguen **pendientes de corrección**.
+Los errores **1 a 5** y **10 a 13** siguen pendientes de corrección.
 
 ## Errores encontrados (segunda ronda)
 
@@ -249,7 +249,7 @@ está corregido todavía.**
 
 ---
 
-### ERROR 9 · Gestión de citas — se agenda a un paciente con la cuenta deshabilitada
+### ERROR 9 · Gestión de citas — se agenda a un paciente con la cuenta deshabilitada ✅ corregido
 
 **Reproducción**
 1. Deshabilitar la cuenta de un paciente desde el panel de administración.
