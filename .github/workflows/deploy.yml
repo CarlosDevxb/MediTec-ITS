@@ -23,6 +23,32 @@ jobs:
           --exclude='.git/' \
           ./ /home/carloslnx/meditec-prod/
 
+    - name: Preparar archivos de configuración
+      working-directory: /home/carloslnx/meditec-prod
+      run: |
+        # En la primera instalación no existen los .env (no se versionan).
+        # Se crean con la configuración de producción; en instalaciones
+        # siguientes se conserva el que ya está configurado.
+        if [ ! -f backend/.env ]; then
+          echo "Creando backend/.env (primera instalación)"
+          cp backend/.env.example backend/.env
+          # Secreto único y aleatorio para los tokens de sesión
+          SECRETO=$(openssl rand -hex 48)
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$SECRETO|" backend/.env
+          # Dentro de Docker, MySQL se llama 'db' y escucha en el 3306 interno
+          sed -i "s|^DB_HOST=.*|DB_HOST=db|" backend/.env
+          sed -i "s|^DB_PORT=.*|DB_PORT=3306|" backend/.env
+        else
+          echo "backend/.env ya existe: se conserva la configuración"
+        fi
+
+        # El frontend usa rutas relativas (/api) porque nginx sirve todo
+        # desde un mismo origen
+        if [ ! -f frontend/.env ]; then
+          echo "PUBLIC_API_URL=" > frontend/.env
+          echo "Creando frontend/.env (rutas relativas)"
+        fi
+
     - name: Reconstruir y levantar contenedores
       working-directory: /home/carloslnx/meditec-prod
       run: |
