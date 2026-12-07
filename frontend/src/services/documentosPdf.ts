@@ -102,6 +102,57 @@ export interface OpcionesDocumento {
   nombre: string;
 }
 
+/* ============================================================
+   MEDICIÓN Y AJUSTE DE TEXTO
+
+   jsPDF no ajusta nada por sí solo: un texto más ancho que su
+   hueco se dibuja encima de lo que tenga al lado (de ahí los
+   "empalmes" de palabras). Antes de escribir siempre hay que
+   medir y, si no cabe, recortarlo o partirlo en varias líneas.
+   ============================================================ */
+
+/** Ancho real del texto en mm con la fuente y tamaño actuales */
+export function anchoDeTexto(doc: jsPDF, texto: string): number {
+  return doc.getTextWidth(texto);
+}
+
+/**
+ * Recorta un texto para que quepa en un ancho, dejando "…" al final.
+ * Sirve para renglones de una sola línea (etiquetas, encabezados de fila).
+ */
+export function recortar(doc: jsPDF, texto: string, anchoMaximo: number): string {
+  const limpio = texto ?? '';
+  if (anchoDeTexto(doc, limpio) <= anchoMaximo) return limpio;
+
+  let corte = limpio;
+  while (corte.length > 1 && anchoDeTexto(doc, `${corte}…`) > anchoMaximo) {
+    corte = corte.slice(0, -1);
+  }
+  return `${corte.trimEnd()}…`;
+}
+
+/**
+ * Escribe el texto ajustado a un ancho, en varias líneas si hace falta, y
+ * devuelve la altura ocupada (para poder avanzar el cursor lo justo).
+ */
+export function textoAjustado(
+  doc: jsPDF,
+  texto: string,
+  x: number,
+  y: number,
+  anchoMaximo: number,
+  interlineado = 4.6,
+): number {
+  const lineas: string[] = doc.splitTextToSize(texto || '', anchoMaximo);
+  lineas.forEach((linea, indice) => doc.text(linea, x, y + indice * interlineado));
+  return Math.max(1, lineas.length) * interlineado;
+}
+
+/** Número de líneas que ocupará un texto al ajustarlo a un ancho */
+export function lineasDe(doc: jsPDF, texto: string, anchoMaximo: number): number {
+  return Math.max(1, (doc.splitTextToSize(texto || '', anchoMaximo) as string[]).length);
+}
+
 /** Crea el documento A4 con el encabezado de la marca ya dibujado */
 export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<DocumentoPDF> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -131,20 +182,27 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
     }
 
     // Bloque derecho: documento, folio y paciente
+    // Se limita al espacio libre a la derecha del logotipo, para que un
+    // nombre largo no se monte encima de la marca
+    const anchoLogoSoftware = logoSoftware ? altoLogo * logoSoftware.relacion : 34;
+    const anchoDerecha = ancho - M - (M + anchoLogoSoftware + 8);
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
     doc.setTextColor(...NAVY);
-    doc.text(opciones.titulo, ancho - M, 12, { align: 'right' });
+    doc.text(recortar(doc, opciones.titulo, anchoDerecha), ancho - M, 12, { align: 'right' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...GRAY);
     doc.setCharSpace(0.5);
-    doc.text(`FOLIO ${opciones.folio}`, ancho - M, 17, { align: 'right' });
+    doc.text(recortar(doc, `FOLIO ${opciones.folio}`, anchoDerecha), ancho - M, 17, {
+      align: 'right',
+    });
     doc.setCharSpace(0);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(...DARK);
-    doc.text(opciones.nombre, ancho - M, 21.5, { align: 'right' });
+    doc.text(recortar(doc, opciones.nombre, anchoDerecha), ancho - M, 21.5, { align: 'right' });
 
     // Doble regla: una gruesa de marca y una fina de cierre
     doc.setDrawColor(...NAVY);
@@ -190,9 +248,14 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...GRAY);
-    doc.text('MediTec-ITS · Sistema de gestión de enfermería · Documento confidencial', M, base + 11);
+    // Cada texto se recorta a su mitad para que no se empalmen entre sí
     doc.text(
-      `Página ${doc.getCurrentPageInfo().pageNumber} · ${hoyISO()}`,
+      recortar(doc, 'MediTec-ITS · Sistema de gestión de enfermería · Documento confidencial', anchoUtil / 2 - 2),
+      M,
+      base + 11,
+    );
+    doc.text(
+      recortar(doc, `Página ${doc.getCurrentPageInfo().pageNumber} · ${hoyISO()}`, anchoUtil / 2 - 2),
       ancho - M,
       base + 11,
       { align: 'right' },
@@ -203,6 +266,8 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
   let y = ALTO_ENCABEZADO + 6;
   /** Conteo para las secciones numeradas del documento */
   let numeroSeccion = 0;
+  /** Líneas que ocupó el último campo de la columna izquierda (para no pisarse) */
+  let lineasColumna0 = 1;
 
   /** Asegura espacio; si no cabe, abre página nueva con su encabezado */
   const saltar = (espacio: number) => {
@@ -237,7 +302,10 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(19);
       doc.setTextColor(...NAVY);
-      doc.text(titulo, M, y);
+      // Un título largo se parte en varias líneas en lugar de salirse del papel
+      const lineasTitulo: string[] = doc.splitTextToSize(titulo, anchoUtil);
+      lineasTitulo.forEach((linea, indice) => doc.text(linea, M, y + indice * 8));
+      y += (lineasTitulo.length - 1) * 8;
       y += 2.5;
       // Acento corto bajo el título
       doc.setFillColor(...BRAND);
@@ -247,8 +315,7 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9.5);
         doc.setTextColor(...GRAY);
-        doc.text(detalle, M, y);
-        y += 6.5;
+        y += textoAjustado(doc, detalle, M, y, anchoUtil, 5) - 5 + 6.5;
       }
       y += 2;
     },
@@ -266,7 +333,8 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(...NAVY);
-      doc.text(titulo, M + 9.5, y);
+      // El título se recorta para que no llegue hasta el borde de la regla
+      doc.text(recortar(doc, titulo, anchoUtil - 11), M + 9.5, y);
       y += 2;
       doc.setDrawColor(...LINE);
       doc.setLineWidth(0.3);
@@ -276,18 +344,33 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
     },
 
     campo(etiqueta: string, valor: string, columna: 0 | 1) {
+      // Deja un respiro entre columnas para que un valor largo no se monte
+      // sobre el siguiente campo
+      const anchoColumna = anchoUtil / 2 - 5;
       const x = M + columna * (anchoUtil / 2);
+
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
       doc.setTextColor(...GRAY);
       doc.setCharSpace(0.6);
-      doc.text(etiqueta.toUpperCase(), x, y);
+      doc.text(recortar(doc, etiqueta.toUpperCase(), anchoColumna), x, y);
       doc.setCharSpace(0);
+
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(...DARK);
-      doc.text(valor || '—', x, y + 5);
-      if (columna === 1) y += 11;
+      const texto = valor || '—';
+      const lineas: string[] = doc.splitTextToSize(texto, anchoColumna);
+      lineas.forEach((linea, indice) => doc.text(linea, x, y + 5 + indice * 4.8));
+
+      if (columna === 0) {
+        // Se recuerda cuánto ocupó, para que el par no se pise entre sí
+        lineasColumna0 = lineas.length;
+      } else {
+        const ocupadas = Math.max(lineasColumna0, lineas.length);
+        y += 11 + Math.max(0, ocupadas - 1) * 4.8;
+        lineasColumna0 = 1;
+      }
     },
 
     parrafo(etiqueta: string, texto: string) {
@@ -295,7 +378,7 @@ export async function crearDocumentoPDF(opciones: OpcionesDocumento): Promise<Do
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
       doc.setTextColor(...BRAND);
-      doc.text(etiqueta, M, y);
+      doc.text(recortar(doc, etiqueta, anchoUtil), M, y);
       y += 5;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
