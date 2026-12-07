@@ -3,7 +3,7 @@ import pool from '../db/pool';
 import { errorConflicto, errorNoEncontrado, errorProhibido, errorValidacion } from '../utils/erroresHttp';
 import { fechaISO, horaCorta, hoyISO } from '../utils/fechas';
 import { NOMBRES_DIA } from '../validaciones/horarios.validacion';
-import { asegurarPacienteExiste, buscarPacientePorUsuario } from './pacientes.service';
+import { asegurarPacienteActivo, asegurarPacienteExiste, buscarPacientePorUsuario } from './pacientes.service';
 import { asegurarPersonalActivo, buscarPersonal, buscarPersonalPorUsuario } from './personal.service';
 import type { DatosCrearCita, DatosEstatusCita, DatosReagendarCita } from '../validaciones/citas.validacion';
 
@@ -159,7 +159,7 @@ export async function crearCita(
     }
   }
 
-  await asegurarPacienteExiste(datos.pacienteId);
+  await asegurarPacienteActivo(datos.pacienteId);
   await asegurarPersonalActivo(datos.personalMedicoId);
   await asegurarEspecialidadParaCita(datos.personalMedicoId);
   await asegurarFechaFutura(datos.fecha, datos.hora);
@@ -404,6 +404,9 @@ export async function reagendarCita(
 
   const cita = await buscarCita(id);
   if (!cita) throw errorNoEncontrado('La cita no existe.');
+  // Una cita de cuenta deshabilitada no se mueve: no debe seguir ocupando
+  // la agenda del especialista
+  await asegurarPacienteActivo(cita.pacienteId);
   if (cita.tipo === 'Atención directa') {
     throw errorConflicto('Las citas de atención directa no se pueden reagendar.');
   }

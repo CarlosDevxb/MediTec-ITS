@@ -5,6 +5,7 @@ import {
   esRolPaciente,
   esDeEnfermeria,
   requiereCarrera,
+  TIPOS_CON_CARRERA,
   ESPECIALIDAD_ENFERMERIA,
 } from '../config/roles';
 import { errorConflicto, errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
@@ -325,6 +326,18 @@ async function validarPaciente(nombreRol: string, perfil: string, datos: DatosUs
         { campo: 'carreraId', mensaje: 'Selecciona una carrera válida.' },
       ]);
     }
+  } else if (carreraId) {
+    // La carrera solo corresponde a los alumnos: un docente no puede quedar
+    // registrado con una carrera asignada
+    throw errorValidacion(
+      `La carrera solo aplica a los pacientes de tipo "${TIPOS_CON_CARRERA.join('" o "')}". El tipo "${nombreTipo}" no la requiere.`,
+      [
+        {
+          campo: 'carreraId',
+          mensaje: 'Quita la carrera: no corresponde a este tipo de paciente.',
+        },
+      ],
+    );
   }
 
   return { tipoId, carreraId: carreraId || null, nombreTipo };

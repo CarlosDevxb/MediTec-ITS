@@ -16,11 +16,11 @@ import { reagendarHuerfanas, type PlanReagendamiento } from './citas.service';
  *
  * Reglas de negocio del módulo Operación:
  * - La clínica solo opera de lunes a viernes (días 1 a 5 del esquema).
- * - Un turno es **duplicado exacto** cuando coincide personal, día y rango de
- *   horas con uno ya existente; ese caso se rechaza con 409. Distintas personas
+ * - Un turno **no puede pisarse con otro del mismo personal el mismo día**:
+ *   se rechaza con 409 cualquier solape, total o parcial. Distintas personas
  *   pueden compartir el mismo tramo (turnos simultáneos) y una misma persona
- *   puede tener tramos distintos el mismo día: solo lo exactamente igual se
- *   bloquea.
+ *   puede tener tramos distintos el mismo día (mañana y tarde con descanso),
+ *   pero nunca dos que se solapen.
  * - El alta es múltiple: se recibe la lista de días y se crea un turno por día
  *   dentro de una transacción, de modo que o se crean todos o no se crean.
  * - Un **turno completo** (misma persona y rango de horas, varios días) se
@@ -192,6 +192,11 @@ export async function eliminarHorario(
  * Rechaza los duplicados exactos: mismo personal, mismo día y mismo rango de
  * horas. `excluirIds` evita que un turno se confirme consigo mismo al editarlo.
  */
+/**
+ * Comprueba que el turno propuesto no se pise con otro del mismo personal el
+ * mismo día. Un personal puede tener varios tramos distintos en un día (por
+ * ejemplo, mañana y tarde con descanso), pero nunca dos que se solapen.
+ */
 async function asegurarTurnoLibre(
   personalMedicoId: number,
   diaSemana: number,
@@ -200,28 +205,38 @@ async function asegurarTurnoLibre(
   excluirIds: readonly number[] = [],
 ): Promise<void> {
   const excluidos = [...excluirIds];
+  // Dos tramos se solapan cuando uno empieza antes de que el otro termine y
+  // termina después de que el otro empiece
   const [filas] = await pool.query(
     excluidos.length > 0
-      ? `SELECT id_horario FROM horarios
+      ? `SELECT id_horario, hora_inicio, hora_fin FROM horarios
           WHERE personal_medico_id_personal_medico = ? AND dia_semana = ?
-            AND hora_inicio = ? AND hora_fin = ?
+            AND hora_inicio < ? AND hora_fin > ?
             AND id_horario NOT IN (?)
           LIMIT 1`
-      : `SELECT id_horario FROM horarios
+      : `SELECT id_horario, hora_inicio, hora_fin FROM horarios
           WHERE personal_medico_id_personal_medico = ? AND dia_semana = ?
-            AND hora_inicio = ? AND hora_fin = ?
+            AND hora_inicio < ? AND hora_fin > ?
           LIMIT 1`,
     excluidos.length > 0
-      ? [personalMedicoId, diaSemana, horaInicio, horaFin, excluidos]
-      : [personalMedicoId, diaSemana, horaInicio, horaFin],
+      ? [personalMedicoId, diaSemana, horaFin, horaInicio, excluidos]
+      : [personalMedicoId, diaSemana, horaFin, horaInicio],
   );
 
-  if ((filas as Array<Record<string, unknown>>)[0]) {
-    const diaTexto = NOMBRES_DIA[diaSemana - 1] ?? `día ${diaSemana}`;
-    throw errorConflicto(
-      `Ese turno ya existe el ${diaTexto.toLowerCase()} de ${horaInicio} a ${horaFin}. Quita ese día o cambia el horario.`,
-    );
-  }
+  const encontrado = (filas as Array<Record<string, unknown>>)[0];
+  if (!encontrado) return;
+
+  const diaTexto = NOMBRES_DIA[diaSemana - 1] ?? `día ${diaSemana}`;
+  const inicioOtro = aHora(encontrado['hora_inicio']);
+  const finOtro = aHora(encontrado['hora_fin']);
+
+  // Si el tramo coincide exactamente, el mensaje aclara que es un duplicado
+  const esDuplicado = inicioOtro === horaInicio && finOtro === horaFin;
+  throw errorConflicto(
+    esDuplicado
+      ? `Ese turno ya existe el ${diaTexto.toLowerCase()} de ${horaInicio} a ${horaFin}. Quita ese día o cambia el horario.`
+      : `El turno de ${horaInicio} a ${horaFin} se solapa con el que ya existe el ${diaTexto.toLowerCase()} de ${inicioOtro} a ${finOtro}. Quita ese día o ajusta el horario.`,
+  );
 }
 
 /** Filas de un turno completo (misma persona y rango de horas), por día */
