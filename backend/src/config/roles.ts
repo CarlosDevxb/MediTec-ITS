@@ -24,6 +24,11 @@ export const ROLES_BASE = [
     perfil: 'Enfermería',
   },
   {
+    nombre: 'Recepción',
+    descripcion: 'Gestiona la agenda y los datos de pacientes',
+    perfil: 'Enfermería',
+  },
+  {
     nombre: 'Paciente',
     descripcion: 'Consulta su información y gestiona sus citas',
     perfil: 'Paciente',
