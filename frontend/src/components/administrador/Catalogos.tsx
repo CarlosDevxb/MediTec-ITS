@@ -23,6 +23,7 @@ import {
 } from '../../services/administracion.service';
 import CatalogoForm from './CatalogoForm';
 import { ICONOS_CATALOGO, ICONO_POR_DEFECTO } from './iconosCatalogo';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: CATÁLOGOS · Administración de las tablas `cat_*`
@@ -100,6 +101,15 @@ export default function Catalogos() {
   useEffect(() => {
     if (catalogoId) void cargarValores(catalogoId);
   }, [catalogoId, cargarValores]);
+
+  // Cambios en los catálogos desde otra vista: se actualiza sola
+  useEvento(
+    ['catalogo:creado', 'catalogo:actualizado', 'catalogo:eliminado', 'catalogo:consolidado'],
+    () => {
+      void cargarCatalogos();
+      if (catalogoId) void cargarValores(catalogoId);
+    },
+  );
 
   /* ---------- Cambio de pestaña (con navegación por teclado) ---------- */
   const irA = (id: string) => {

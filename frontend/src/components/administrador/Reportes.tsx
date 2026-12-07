@@ -31,6 +31,7 @@ import {
   type ConsultaResumen,
 } from '../../services/atencion.service';
 import { generarReportePDF, type ReportePDF } from './reportesPdf';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: REPORTES · Selector de reportes predeterminados
@@ -152,6 +153,9 @@ export default function Reportes() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['usuario:creado', 'usuario:actualizado', 'usuario:estatus', 'medicamento:creado', 'medicamento:actualizado', 'horario:creado', 'horario:actualizado', 'horario:eliminado', 'consulta:creada'], cargar);
 
   const mesActual = new Date()
     .toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })

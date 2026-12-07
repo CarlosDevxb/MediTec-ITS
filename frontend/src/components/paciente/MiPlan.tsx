@@ -18,6 +18,7 @@ import {
   type RegistroSeguimiento,
   type ConsultaResumen,
 } from '../../services/atencion.service';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    MI PLAN ALIMENTICIO (PACIENTE) · Solo lectura: su plan vigente
@@ -70,6 +71,9 @@ export default function MiPlan() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['plan:creado', 'plan:actualizado'], cargar);
 
   const planVigente = useMemo(
     () => planes.find((plan) => plan.estatus === 'Vigente') ?? planes[0] ?? null,

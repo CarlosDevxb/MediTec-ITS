@@ -37,6 +37,7 @@ import {
 } from '../../services/operacion.service';
 import SelectorPaciente from '../atencion/SelectorPaciente';
 import SelectorCita from '../atencion/SelectorCita';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    AGENDA (ENFERMERÍA) · Registro de citas con el personal de
@@ -114,6 +115,9 @@ export default function AgendaEnfermeria() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en la agenda desde otra vista: se actualiza sola
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   /* ---------- Validación en tiempo real del alta ----------
      El día y la hora los garantiza `SelectorCita` (la disponibilidad

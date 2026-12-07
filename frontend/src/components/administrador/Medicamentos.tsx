@@ -35,6 +35,7 @@ import {
 import type { ValorCatalogo } from '../../services/administracion.service';
 import MedicamentoForm from './MedicamentoForm';
 import ImportadorExcel, { type ColumnaImportacion } from './ImportadorExcel';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: MEDICAMENTOS · Inventario + subpáginas de alta y edición
@@ -126,6 +127,12 @@ export default function Medicamentos() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en el inventario desde otra vista: se actualiza sola
+  useEvento(
+    ['medicamento:creado', 'medicamento:actualizado', 'medicamento:importado'],
+    cargar,
+  );
 
   /* ---------- Guardado (alta / edición) ---------- */
   const guardarMedicamento = async (datos: DatosMedicamento) => {

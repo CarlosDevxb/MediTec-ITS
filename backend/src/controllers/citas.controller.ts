@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { errorValidacion } from '../utils/erroresHttp';
+import { emitirEvento } from '../utils/eventos';
 import { textoObligatorio, textoDe } from '../utils/parametros';
 import type {
   DatosCrearCita,
@@ -54,6 +55,7 @@ export async function crearCita(req: Request, res: Response, next: NextFunction)
     const usuario = req.usuario;
     if (!usuario) throw errorValidacion('No autenticado.');
     const cita = await servicio.crearCita(req.body as DatosCrearCita, usuario);
+    emitirEvento('cita:creada');
     res.status(201).json({ mensaje: `Cita creada para ${cita.paciente}.`, datos: cita });
   } catch (error) {
     next(error);
@@ -70,6 +72,7 @@ export async function reagendar(req: Request, res: Response, next: NextFunction)
       req.body as DatosReagendarCita,
       usuario,
     );
+    emitirEvento('cita:actualizada');
     res.json({
       mensaje: `Cita reagendada al ${cita.fecha} a las ${cita.hora}.`,
       datos: cita,
@@ -160,6 +163,7 @@ export async function cambiarEstatus(req: Request, res: Response, next: NextFunc
     const usuario = req.usuario;
     if (!usuario) throw errorValidacion('No autenticado.');
     const cita = await servicio.cambiarEstatusCita(id, req.body as DatosEstatusCita, usuario);
+    emitirEvento('cita:cancelada');
     res.json({ mensaje: `Cita marcada como ${cita.estatus.toLowerCase()}.`, datos: cita });
   } catch (error) {
     next(error);

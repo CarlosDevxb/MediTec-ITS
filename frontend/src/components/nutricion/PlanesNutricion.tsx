@@ -17,6 +17,7 @@ import {
   type ExpedientePaciente,
 } from '../../services/atencion.service';
 import FichaNutricion from './FichaNutricion';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    PLANES (NUTRICIÓN) · Pacientes con plan de nutrición activo
@@ -79,6 +80,9 @@ export default function PlanesNutricion() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['plan:creado', 'plan:actualizado'], cargar);
 
   /* Un renglón por paciente con plan activo (el plan activo más reciente) */
   const pacientesConPlan = useMemo(() => {

@@ -19,6 +19,7 @@ import {
   type PlanAlimenticio,
   type ConsultaResumen,
 } from '../../services/atencion.service';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    INICIO (NUTRICIÓN) · Saludo por hora del día con el nombre y
@@ -94,6 +95,9 @@ export default function ResumenNutricion({
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada', 'plan:creado', 'plan:actualizado'], cargar);
 
   const hoy = hoyISO();
   const sesionesMes = useMemo(

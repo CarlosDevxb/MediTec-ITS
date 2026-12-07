@@ -35,6 +35,7 @@ import {
 
 import SelectorPaciente from './SelectorPaciente';
 import SelectorCita from './SelectorCita';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    AGENDA (NUTRICIÓN) · Citas de la nutrióloga con sus reglas:
@@ -96,6 +97,9 @@ export default function AgendaEspecialista({ onAtender }: AgendaEspecialistaProp
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios en la agenda desde otra vista: se actualiza sola
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   /* ---------- Validación en tiempo real del alta ----------
      El día y la hora los garantiza `SelectorCita`: siempre deja una

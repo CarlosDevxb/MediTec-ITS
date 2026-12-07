@@ -16,6 +16,7 @@ import {
   hoyISO,
   type Cita,
 } from '../../services/atencion.service';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    INICIO (ENFERMERÍA) · Resumen de la jornada: agenda del día,
@@ -69,6 +70,9 @@ export default function ResumenEnfermeria({ onNuevaCita, onNuevoPaciente, onNuev
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada', 'consulta:creada'], cargar);
 
   const porConfirmar = citas.filter((cita) => cita.estatus === 'Pendiente').length;
   const citasOrdenadas = useMemo(

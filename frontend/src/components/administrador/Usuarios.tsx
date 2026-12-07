@@ -29,6 +29,7 @@ import {
 } from '../../services/administracion.service';
 import UsuarioForm from './UsuarioForm';
 import ImportadorExcel, { type ColumnaImportacion } from './ImportadorExcel';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: USUARIOS · Lista con búsqueda y filtro + acciones
@@ -156,6 +157,12 @@ export default function Usuarios() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Otro panel dio de alta o cambió un usuario: la lista se actualiza sola
+  useEvento(
+    ['usuario:creado', 'usuario:actualizado', 'usuario:eliminado', 'usuario:estatus'],
+    cargar,
+  );
 
   /* ---------- Filtros ---------- */
   const usuariosFiltrados = useMemo(() => {

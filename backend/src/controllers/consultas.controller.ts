@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { errorProhibido, errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
 import { textoObligatorio } from '../utils/parametros';
+import { emitirEvento } from '../utils/eventos';
 import type { DatosCrearConsulta } from '../validaciones/consultas.validacion';
 import { buscarPacientePorUsuario } from '../services/pacientes.service';
 import * as servicio from '../services/consultas.service';
@@ -33,6 +34,7 @@ export async function crearConsulta(req: Request, res: Response, next: NextFunct
       usuarioId,
       req.body as DatosCrearConsulta,
     );
+    emitirEvento('consulta:creada');
     res.status(201).json({
       mensaje: `Consulta registrada para ${consulta.paciente.nombre}.`,
       datos: consulta,

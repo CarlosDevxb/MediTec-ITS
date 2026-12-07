@@ -16,6 +16,7 @@ import {
   fechaCorta,
   type ConsultaResumen,
 } from '../../services/atencion.service';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    INICIO (DOCTOR) · Saludo por hora del día con el nombre y la
@@ -64,6 +65,9 @@ export default function ResumenDoctor({ onNuevaConsulta }: ResumenDoctorProps) {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada', 'consulta:creada'], cargar);
 
   /* ---- Indicadores del día ---- */
   const hoy = hoyISO();

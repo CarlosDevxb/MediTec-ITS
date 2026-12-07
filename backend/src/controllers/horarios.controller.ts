@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { errorValidacion } from '../utils/erroresHttp';
+import { emitirEvento } from '../utils/eventos';
 import { textoObligatorio } from '../utils/parametros';
 import type {
   DatosHorarios,
@@ -42,6 +43,7 @@ export async function crearHorarios(req: Request, res: Response, next: NextFunct
   try {
     const datos = req.body as DatosHorarios;
     const horarios = await servicio.crearHorarios(datos);
+    emitirEvento('horario:creado');
     res.status(201).json({
       mensaje:
         horarios.length === 1
@@ -70,6 +72,7 @@ export async function actualizarTurno(req: Request, res: Response, next: NextFun
   try {
     const datos = req.body as DatosActualizarTurno;
     const { horarios, plan } = await servicio.actualizarTurno(datos);
+    emitirEvento('horario:actualizado');
     res.json({
       mensaje: `${mensajeDeTurno(horarios.length)}${mensajeDeMovimientos(plan)}`,
       datos: { horarios, plan },
@@ -84,6 +87,7 @@ export async function eliminarTurno(req: Request, res: Response, next: NextFunct
   try {
     const datos = req.body as DatosEliminarTurno;
     const { horarios, plan } = await servicio.eliminarTurno(datos);
+    emitirEvento('horario:eliminado');
     res.json({
       mensaje: `Turno de ${horarios[0]?.personal ?? 'personal'} eliminado.${mensajeDeMovimientos(plan)}`,
       datos: { horarios, plan },
@@ -98,6 +102,7 @@ export async function eliminarHorario(req: Request, res: Response, next: NextFun
   try {
     const id = leerId(req.params.id);
     const { horario, plan } = await servicio.eliminarHorario(id);
+    emitirEvento('horario:eliminado');
     res.json({
       mensaje: `Turno de ${horario.personal} eliminado.${mensajeDeMovimientos(plan)}`,
       datos: { horario, plan },

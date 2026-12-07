@@ -51,6 +51,7 @@ import {
 } from '../../services/operacion.service';
 import PlanReagendamientoVista from './PlanReagendamientoVista';
 import HorarioForm from './HorarioForm';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    VISTA: HORARIOS · Calendario semanal (lunes a viernes)
@@ -204,6 +205,12 @@ export default function Horarios() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios de horarios desde otra vista: el calendario se actualiza solo
+  useEvento(
+    ['horario:creado', 'horario:actualizado', 'horario:eliminado'],
+    cargar,
+  );
 
   /* ---------- Guardado (alta y edición del turno completo) ---------- */
   const guardarHorario = async (datos: DatosHorarios | DatosActualizarTurno) => {

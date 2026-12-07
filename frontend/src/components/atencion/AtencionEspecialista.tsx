@@ -14,6 +14,7 @@ import {
   type Cita,
 } from '../../services/atencion.service';
 import Atencion from './Atencion';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    ATENCIÓN (NUTRICIÓN) · Sesiones mediante cita agendada
@@ -75,6 +76,9 @@ export default function AtencionEspecialista({
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   const porAtender = useMemo(
     () => citas.filter((cita) => cita.estatus === 'Pendiente' || cita.estatus === 'Confirmada'),

@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { esquemaRol, detallesDeZod } from '../validaciones/roles.validacion';
 import { ACCIONES } from '../config/permisos';
 import { errorValidacion } from '../utils/erroresHttp';
+import { emitirEvento } from '../utils/eventos';
 import { textoObligatorio } from '../utils/parametros';
 import * as servicio from '../services/roles.service';
 
@@ -51,6 +52,7 @@ export async function crearRol(req: Request, res: Response, next: NextFunction) 
   try {
     const datos = validarCuerpo(req);
     const rol = await servicio.crearRol(datos);
+    emitirEvento('rol:creado');
     res.status(201).json({ mensaje: `Rol "${rol.nombre}" creado.`, datos: rol });
   } catch (error) {
     next(error);
@@ -63,6 +65,7 @@ export async function actualizarRol(req: Request, res: Response, next: NextFunct
     const id = leerId(req.params.id);
     const datos = validarCuerpo(req);
     const rol = await servicio.actualizarRol(id, datos);
+    emitirEvento('rol:actualizado');
     res.json({ mensaje: `Rol "${rol.nombre}" actualizado.`, datos: rol });
   } catch (error) {
     next(error);
@@ -74,6 +77,7 @@ export async function eliminarRol(req: Request, res: Response, next: NextFunctio
   try {
     const id = leerId(req.params.id);
     const { nombre } = await servicio.eliminarRol(id);
+    emitirEvento('rol:eliminado');
     res.json({ mensaje: `Rol "${nombre}" eliminado.` });
   } catch (error) {
     next(error);

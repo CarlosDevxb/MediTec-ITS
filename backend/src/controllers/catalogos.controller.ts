@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { CATALOGOS, buscarCatalogo } from '../config/catalogos';
 import { errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
+import { emitirEvento } from '../utils/eventos';
 import { textoObligatorio } from '../utils/parametros';
 import {
   esquemaCatalogo,
@@ -80,6 +81,7 @@ export async function crearValor(req: Request, res: Response, next: NextFunction
     }
 
     const datos = await servicio.crearValor(def, resultado.data as Record<string, string>);
+    emitirEvento('catalogo:creado');
     res.status(201).json({
       mensaje: `${def.singular} "${datos.nombre}" agregad${participio(def)} al catálogo de ${def.titulo.toLowerCase()}.`,
       datos,
@@ -100,6 +102,7 @@ export async function actualizarValor(req: Request, res: Response, next: NextFun
     }
 
     const datos = await servicio.actualizarValor(def, id, resultado.data as Record<string, string>);
+    emitirEvento('catalogo:actualizado');
     res.json({ mensaje: `${def.singular} "${datos.nombre}" actualizad${participio(def)}.`, datos });
   } catch (error) {
     next(error);
@@ -112,6 +115,7 @@ export async function eliminarValor(req: Request, res: Response, next: NextFunct
     const def = resolverCatalogo(textoObligatorio(req.params.catalogo));
     const id = leerId(req.params.id);
     const { nombre } = await servicio.eliminarValor(def, id);
+    emitirEvento('catalogo:eliminado');
     res.json({ mensaje: `${def.singular} "${nombre}" eliminad${participio(def)} del catálogo.` });
   } catch (error) {
     next(error);
@@ -129,6 +133,7 @@ export async function consolidarValor(req: Request, res: Response, next: NextFun
 
     const datos = resultado.data as DatosConsolidarValor;
     const consolidado = await servicio.consolidarValor(def, datos);
+    emitirEvento('catalogo:consolidado');
     res.json({
       mensaje:
         consolidado.movidos > 0

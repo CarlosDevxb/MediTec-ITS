@@ -46,6 +46,7 @@ import {
 import FichaPaciente from '../atencion/FichaPaciente';
 import DetalleConsulta from '../atencion/DetalleConsulta';
 import { generarAvancePesoPDF, generarExpedienteNutricionPDF } from '../../services/nutricionPdf';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    FICHA DE NUTRICIÓN · Control por paciente: plan alimenticio,
@@ -131,6 +132,9 @@ export default function FichaNutricion({ paciente, onVolver }: FichaNutricionPro
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['plan:creado', 'plan:actualizado', 'consulta:creada'], cargar);
 
   /* ---------- Validación en tiempo real del plan ---------- */
   const errores = useMemo(() => {

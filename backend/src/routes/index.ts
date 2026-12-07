@@ -10,6 +10,7 @@ import pacientesRoutes from './pacientes.routes';
 import citasRoutes from './citas.routes';
 import consultasRoutes from './consultas.routes';
 import planesRoutes from './planes.routes';
+import eventosRoutes from './eventos.routes';
 
 const rutas = Router();
 
@@ -38,5 +39,8 @@ rutas.use('/consultas', consultasRoutes);
 
 /** Nutrición · planes alimenticios de los pacientes */
 rutas.use('/planes', planesRoutes);
+
+/** Eventos en tiempo real (SSE): los paneles abiertos se enteran de los cambios */
+rutas.use('/eventos', eventosRoutes);
 
 export default rutas;

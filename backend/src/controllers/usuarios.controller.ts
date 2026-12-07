@@ -6,6 +6,7 @@ import {
 } from '../validaciones/usuarios.validacion';
 import { errorNoEncontrado, errorValidacion } from '../utils/erroresHttp';
 import { textoObligatorio } from '../utils/parametros';
+import { emitirEvento } from '../utils/eventos';
 import * as servicio from '../services/usuarios.service';
 import * as servicioImportacion from '../services/importacion.service';
 import type { ResultadoFilaImportacion } from '../services/importacion.service';
@@ -53,6 +54,7 @@ export async function crearUsuario(req: Request, res: Response, next: NextFuncti
   try {
     const datos = req.body as unknown as DatosCrearUsuario;
     const usuario = await servicio.crearUsuario(datos, datos.contrasena);
+    emitirEvento('usuario:creado');
     res.status(201).json({
       mensaje: `Usuario "${usuario.nombre}" dado de alta.`,
       datos: usuario,
@@ -68,6 +70,7 @@ export async function actualizarUsuario(req: Request, res: Response, next: NextF
     const id = leerId(req.params.id);
     const datos = req.body as unknown as DatosActualizarUsuario;
     const usuario = await servicio.actualizarUsuario(id, datos);
+    emitirEvento('usuario:actualizado');
     res.json({ mensaje: `Usuario "${usuario.nombre}" actualizado.`, datos: usuario });
   } catch (error) {
     next(error);
@@ -83,6 +86,7 @@ export async function cambiarEstatus(req: Request, res: Response, next: NextFunc
     if (!solicitante) throw errorValidacion('No autenticado.');
 
     const usuario = await servicio.cambiarEstatus(id, estatus, solicitante);
+    emitirEvento('usuario:estatus');
     res.json({
       mensaje: estatus
         ? `Cuenta de ${usuario.nombre} habilitada.`
@@ -101,6 +105,7 @@ export async function eliminarUsuario(req: Request, res: Response, next: NextFun
     const solicitante = req.usuario?.id;
     if (!solicitante) throw errorValidacion('No autenticado.');
     const { nombre } = await servicio.eliminarUsuario(id, solicitante);
+    emitirEvento('usuario:eliminado');
     res.json({ mensaje: `Usuario "${nombre}" eliminado.` });
   } catch (error) {
     next(error);

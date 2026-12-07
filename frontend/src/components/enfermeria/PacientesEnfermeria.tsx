@@ -25,6 +25,7 @@ import {
 } from '../../services/administracion.service';
 import PacienteForm from './PacienteForm';
 import ExpedienteVista from '../atencion/ExpedienteVista';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    PACIENTES (ENFERMERÍA) · Altas de pacientes y acceso a los
@@ -75,6 +76,9 @@ export default function PacientesEnfermeria() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['paciente:creado', 'paciente:actualizado'], cargar);
 
   /* ---------- Apertura del expediente (solo lectura) ---------- */
   const abrirExpediente = async (paciente: PacienteResumen) => {

@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { errorProhibido, errorValidacion } from '../utils/erroresHttp';
+import { emitirEvento } from '../utils/eventos';
 import { textoObligatorio } from '../utils/parametros';
 import type {
   DatosCrearPlan,
@@ -87,6 +88,7 @@ export async function crearPlan(req: Request, res: Response, next: NextFunction)
   try {
     const personalMedicoId = await personalDeSesion(req);
     const plan = await servicio.crearPlan(personalMedicoId, req.body as DatosCrearPlan);
+    emitirEvento('plan:creado');
     res.status(201).json({
       mensaje: `Plan alimenticio creado para ${plan.paciente}.`,
       datos: plan,
@@ -103,6 +105,7 @@ export async function actualizarPlan(req: Request, res: Response, next: NextFunc
       leerId(req.params.id),
       req.body as DatosActualizarPlan,
     );
+    emitirEvento('plan:actualizado');
     res.json({ mensaje: `Plan alimenticio de ${plan.paciente} actualizado.`, datos: plan });
   } catch (error) {
     next(error);
@@ -116,6 +119,7 @@ export async function cambiarEstatus(req: Request, res: Response, next: NextFunc
       leerId(req.params.id),
       req.body as DatosEstatusPlan,
     );
+    emitirEvento('plan:actualizado');
     res.json({
       mensaje: `Plan alimenticio marcado como ${plan.estatus.toLowerCase()}.`,
       datos: plan,

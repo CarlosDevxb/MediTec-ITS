@@ -17,6 +17,7 @@ import {
   type Cita,
   type ConsultaResumen,
 } from '../../services/atencion.service';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    INICIO (ODONTOLOGÍA) · Saludo por hora del día con el nombre
@@ -88,6 +89,9 @@ export default function ResumenOdontologia({
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada', 'consulta:creada'], cargar);
 
   const hoy = hoyISO();
   const sesionesMes = useMemo(

@@ -27,6 +27,7 @@ import {
   type ExpedientePaciente,
   type PlanAlimenticio,
 } from '../../services/atencion.service';
+import { useEvento } from '../../hooks/useEvento';
 
 /* ============================================================
    INICIO (PACIENTE) · Saludo con su nombre, sus próximas citas
@@ -84,6 +85,9 @@ export default function InicioPaciente({
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // Cambios desde otra vista: los datos se actualizan solos
+  useEvento(['cita:creada', 'cita:actualizada', 'cita:cancelada'], cargar);
 
   /* ---- Resumen del paciente (solo lo suyo) ---- */
   const hoy = hoyISO();
