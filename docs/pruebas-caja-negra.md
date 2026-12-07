@@ -2,7 +2,7 @@
 
 **Fecha de ejecución:** 24 de noviembre de 2026
 **Entorno:** aplicación local (Docker: MySQL 8.0 + API + web en `http://localhost:8080`)
-**Ámbito:** 5 interfaces · 30 casos de prueba · 13 errores encontrados (8 sin corregir)
+**Ámbito:** 5 interfaces · 30 casos de prueba · 13 errores encontrados (9 sin corregir)
 
 ## Criterio de evaluación
 
@@ -121,7 +121,7 @@ qué impacto tiene para quien usa el sistema.
 
 ---
 
-### ERROR 2 · Gestión de usuarios — se asigna carrera a un paciente que no es alumno
+### ERROR 2 · Gestión de usuarios — se asigna carrera a un paciente que no es alumno ✅ corregido
 
 **Reproducción**
 1. Dar de alta un usuario con rol *Paciente*.
@@ -223,7 +223,7 @@ qué impacto tiene para quien usa el sistema.
 
 ## Correcciones aplicadas
 
-Los errores 6, 7, 8 y 9 ya están corregidos y verificados contra la aplicación:
+Los errores 2, 6, 7, 8 y 9 ya están corregidos y verificados contra la aplicación:
 
 | Error | Corrección | Verificación |
 |---|---|---|
@@ -231,6 +231,7 @@ Los errores 6, 7, 8 y 9 ya están corregidos y verificados contra la aplicación
 | 7 · Planes solapados | `planes.service.ts` no permite crear ni editar un plan cuyo periodo se pise con otro del mismo paciente que no esté cancelado | un plan del 10 al 20 de diciembre sobre uno del 1 al 31 responde 409 indicando el periodo ocupado |
 | 8 · Token tras eliminar la cuenta | `verificarToken` comprueba en cada petición que la cuenta siga existiendo y activa, de modo que el acceso se revoca al instante | el token de una cuenta eliminada responde 401 desde ese momento |
 | 9 · Cita a paciente deshabilitado | `pacientes.service.ts` comprueba que la cuenta del paciente siga activa al agendar y al reagendar (`asegurarPacienteActivo`) | agendar o mover la cita de una cuenta deshabilitada responde 409 indicando que hay que reactivarla |
+| 2 · Carrera a pacientes que no son alumnos | `usuarios.service.ts` rechaza la carrera cuando el tipo de paciente no la requiere, además de exigirla cuando sí; se limpiaron los expedientes que quedaron con carrera sin ser alumnos | un docente con carrera responde 400 "La carrera solo aplica a los pacientes de tipo Alumno"; un alumno con carrera y un docente sin ella siguen funcionando |
 
 Los flujos válidos siguen funcionando igual (turnos sin solape, planes sin
 solape, pacientes activos e inicio de sesión normal).
@@ -239,7 +240,7 @@ solape, pacientes activos e inicio de sesión normal).
 > turnos duplicados exactos; el solape se detecta al guardar, cuando el
 > servidor responde el error. Queda pendiente ampliar esa advertencia temprana.
 
-Los errores **1 a 5** y **10 a 13** siguen pendientes de corrección.
+Los errores **1, 3, 4, 5** y **10 a 13** siguen pendientes de corrección.
 
 ## Errores encontrados (segunda ronda)
 
